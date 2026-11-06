@@ -7,6 +7,7 @@
     ../../modules/commands/shell.nix
     ../../modules/virt/core.nix
     ../../modules/labs/images
+    ../../modules/apps/user-installed.nix
   ];
   # One line to change the kernel, comment out to use LTS
   # boot.kernelPackages = pkgs.linuxPackages_latest;

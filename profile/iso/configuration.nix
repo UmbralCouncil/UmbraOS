@@ -1,4 +1,4 @@
-{ inputs, pkgs, lib, config, ... }:
+{ inputs, pkgs, lib, config, isDiskLive ? false, ... }:
 let
   # Build the live rice independently from the NixOS Home Manager module. The
   # ephemeral `nixos` account must not gain a Home Manager systemd service:
@@ -44,8 +44,10 @@ in
 
   # The installed system uses Limine, but the ISO boots via the iso-image
   # module's own boot mechanism; make sure the disk bootloader isn't pulled in.
-  boot.loader.limine.enable = lib.mkForce false;
-  boot.loader.systemd-boot.enable = lib.mkForce false;
+  boot.loader = lib.mkIf (!isDiskLive) {
+    limine.enable = lib.mkForce false;
+    systemd-boot.enable = lib.mkForce false;
+  };
 
   # SDDM starts the disposable live account directly; installed systems retain
   # the same Breeze-based login manager without autologin.
@@ -129,6 +131,7 @@ in
   # while the actual on-disk filename (and `image.filePath`) derive from
   # `image.baseName` — setting `isoName` alone desyncs the advertised path from
   # the real file. `baseName` is extension-less; `.iso` is appended downstream.
+} // lib.optionalAttrs (!isDiskLive) {
   image.baseName = lib.mkForce
     "UmbraOS-${config.system.nixos.label}-${pkgs.stdenv.hostPlatform.system}";
   # This label is the initrd's live-media locator. It must remain distinct

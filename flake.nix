@@ -168,6 +168,7 @@
         specialArgs = {
           inherit inputs system settings unstable;
           isLive = true;
+          isDiskLive = false;
         };
         modules = [
           inputs.home-manager.nixosModules.home-manager
@@ -178,6 +179,20 @@
         ];
       };
 
+      # Live installer booted from the bootstrap disk's persistent root.
+      nixosConfigurations."umbra-live-usb-${system}" = inputs.nixpkgs.lib.nixosSystem {
+        specialArgs = {
+          inherit inputs system settings unstable;
+          isLive = true;
+          isDiskLive = true;
+        };
+        modules = [
+          inputs.home-manager.nixosModules.home-manager
+          ./profile/usb/configuration.nix
+          ./profile/iso/configuration.nix
+          ./compose.nix
+        ];
+      };
       # Open, reproducible guest used by the Umbra Core course. The proprietary
       # Studio GUI is distributed separately as a prebuilt binary.
       nixosConfigurations."umbra-core-lab-${system}" = inputs.nixpkgs.lib.nixosSystem {
@@ -217,6 +232,7 @@
           else "x86_64-linux"
         }";
         umbra-live = inputs.self.nixosConfigurations.umbra-live-x86_64-linux;
+        umbra-live-usb = inputs.self.nixosConfigurations.umbra-live-usb-x86_64-linux;
         umbra-core-lab = inputs.self.nixosConfigurations.umbra-core-lab-x86_64-linux;
         umbra-arm64 = inputs.self.nixosConfigurations.umbra-aarch64-linux;
         umbra-live-arm64 = inputs.self.nixosConfigurations.umbra-live-aarch64-linux;

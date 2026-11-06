@@ -19,10 +19,12 @@ const GIT: &str = "@GIT@";
 const NIXOS_REBUILD: &str = "@NIXOS_REBUILD@";
 const HARDWARE_FILE: &str = "/etc/umbra/profile/default/hardware.nix";
 const SETTINGS_FILE: &str = "/etc/umbra/installer-settings.nix";
+const USER_APPS_FILE: &str = "/etc/umbra/modules/apps/user-installed.nix";
 const TRANSACTION_DIR: &str = "/var/lib/umbra-update/checkout-transaction";
 const TRANSACTION_MANIFEST: &str = "/var/lib/umbra-update/checkout-transaction/manifest.json";
 const HARDWARE_BACKUP: &str = "/var/lib/umbra-update/checkout-transaction/hardware.nix";
 const SETTINGS_BACKUP: &str = "/var/lib/umbra-update/checkout-transaction/installer-settings.nix";
+const USER_APPS_BACKUP: &str = "/var/lib/umbra-update/checkout-transaction/user-installed.nix";
 
 static PROXY: OnceLock<RwLock<Option<String>>> = OnceLock::new();
 
@@ -48,6 +50,7 @@ struct CheckoutTransaction {
     target_revision: String,
     hardware_mode: u32,
     settings_mode: u32,
+    user_apps_mode: u32,
 }
 
 impl Default for UpdateStatus {
@@ -156,7 +159,9 @@ fn allowed_checkout_change(line: &str) -> bool {
     let path = path.strip_prefix('/').unwrap_or(path);
     matches!(
         path,
-        "profile/default/hardware.nix" | "installer-settings.nix"
+        "profile/default/hardware.nix"
+            | "installer-settings.nix"
+            | "modules/apps/user-installed.nix"
     )
 }
 
@@ -188,6 +193,25 @@ fn validate_checkout() -> Result<(), String> {
         .map_err(|_| "installer settings are missing".to_string())?;
     if settings.file_type().is_symlink() || !settings.is_file() || settings.uid() != 0 {
         return Err("installer settings must be a root-owned regular file".into());
+    }
+    if !Path::new(USER_APPS_FILE).exists() {
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o644)
+            .open(USER_APPS_FILE)
+        {
+            Ok(mut file) => file
+                .write_all(b"{ ... }: { }\n")
+                .map_err(|e| format!("cannot initialize user-installed apps module: {e}"))?,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+            Err(e) => return Err(format!("cannot initialize user-installed apps module: {e}")),
+        }
+    }
+    let user_apps = fs::symlink_metadata(USER_APPS_FILE)
+        .map_err(|_| "user-installed apps module is missing".to_string())?;
+    if user_apps.file_type().is_symlink() || !user_apps.is_file() || user_apps.uid() != 0 {
+        return Err("user-installed apps module must be a root-owned regular file".into());
     }
     if git(&["remote", "get-url", "origin"])? != REMOTE_URL {
         return Err("the checkout origin does not match the UmbraOS repository".into());
@@ -222,7 +246,12 @@ fn write_durable(path: &str, data: &[u8], mode: u32) -> Result<(), String> {
 }
 
 fn remove_transaction_files() -> Result<(), String> {
-    for path in [TRANSACTION_MANIFEST, HARDWARE_BACKUP, SETTINGS_BACKUP] {
+    for path in [
+        TRANSACTION_MANIFEST,
+        HARDWARE_BACKUP,
+        SETTINGS_BACKUP,
+        USER_APPS_BACKUP,
+    ] {
         match fs::remove_file(path) {
             Ok(()) => (),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => (),
@@ -273,6 +302,8 @@ fn recover_checkout_transaction() -> Result<(), String> {
     test_boundary("restore_hardware");
     atomic_restore(SETTINGS_BACKUP, SETTINGS_FILE, transaction.settings_mode)?;
     test_boundary("restore_settings");
+    atomic_restore(USER_APPS_BACKUP, USER_APPS_FILE, transaction.user_apps_mode)?;
+    test_boundary("restore_user_apps");
     remove_transaction_files()?;
     log(&format!(
         "recovered machine-local files after interrupted checkout transaction {} -> {}",
@@ -291,6 +322,8 @@ fn prepare_checkout_transaction(old: &str, new: &str) -> Result<(), String> {
         .map_err(|e| format!("cannot preserve hardware configuration: {e}"))?;
     let settings =
         fs::read(SETTINGS_FILE).map_err(|e| format!("cannot preserve installer settings: {e}"))?;
+    let user_apps = fs::read(USER_APPS_FILE)
+        .map_err(|e| format!("cannot preserve user-installed apps: {e}"))?;
     test_boundary("snapshot");
     let hardware_mode = fs::metadata(HARDWARE_FILE)
         .map_err(|e| e.to_string())?
@@ -300,13 +333,19 @@ fn prepare_checkout_transaction(old: &str, new: &str) -> Result<(), String> {
         .map_err(|e| e.to_string())?
         .mode()
         & 0o7777;
+    let user_apps_mode = fs::metadata(USER_APPS_FILE)
+        .map_err(|e| e.to_string())?
+        .mode()
+        & 0o7777;
     write_durable(HARDWARE_BACKUP, &hardware, 0o600)?;
     write_durable(SETTINGS_BACKUP, &settings, 0o600)?;
+    write_durable(USER_APPS_BACKUP, &user_apps, 0o600)?;
     let manifest = serde_json::to_vec(&CheckoutTransaction {
         previous_revision: old.into(),
         target_revision: new.into(),
         hardware_mode,
         settings_mode,
+        user_apps_mode,
     })
     .map_err(|e| format!("cannot encode checkout transaction: {e}"))?;
     // The manifest is the commit marker: Git is never changed before it is durable.
@@ -581,9 +620,16 @@ mod tests {
         assert!(allowed_checkout_change("M  profile/default/hardware.nix"));
         assert!(allowed_checkout_change("M /profile/default/hardware.nix"));
         assert!(allowed_checkout_change("?? installer-settings.nix"));
+        assert!(allowed_checkout_change(
+            "?? modules/apps/user-installed.nix"
+        ));
         assert!(!allowed_checkout_change(" M flake.nix"));
-        assert!(!allowed_checkout_change(" M other/profile/default/hardware.nix"));
-        assert!(!allowed_checkout_change(" M ../profile/default/hardware.nix"));
+        assert!(!allowed_checkout_change(
+            " M other/profile/default/hardware.nix"
+        ));
+        assert!(!allowed_checkout_change(
+            " M ../profile/default/hardware.nix"
+        ));
         assert!(!allowed_checkout_change("?? arbitrary-command"));
         assert!(!allowed_checkout_change(""));
     }
@@ -687,6 +733,7 @@ mod tests {
             "git_operation",
             "restore_hardware",
             "restore_settings",
+            "restore_user_apps",
             "rebuild",
             "activation",
         ] {
@@ -739,6 +786,12 @@ mod tests {
                 "machine settings\n",
             )
             .unwrap();
+            fs::create_dir_all(checkout.join("modules/apps")).unwrap();
+            fs::write(
+                checkout.join("modules/apps/user-installed.nix"),
+                "machine apps\n",
+            )
+            .unwrap();
 
             let mut child = namespace_worker(
                 &executable,
@@ -780,6 +833,10 @@ mod tests {
             assert_eq!(
                 fs::read_to_string(checkout.join("installer-settings.nix")).unwrap(),
                 "machine settings\n"
+            );
+            assert_eq!(
+                fs::read_to_string(checkout.join("modules/apps/user-installed.nix")).unwrap(),
+                "machine apps\n"
             );
             assert!(!state.join("checkout-transaction").exists());
             fs::remove_dir_all(fixture).unwrap();
