@@ -35,6 +35,7 @@
     orca
     pavucontrol
     pcmanfm
+    pipewire.jack
     polkit_gnome
     swaybg
     swaylock-effects
@@ -56,7 +57,6 @@
     alsa.enable = true;
     alsa.support32Bit = pkgs.stdenv.hostPlatform.isx86_64;
     pulse.enable = true;
-    jack.enable = true;
   };
 
   boot.plymouth.enable = true;

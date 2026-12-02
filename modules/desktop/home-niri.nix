@@ -13,6 +13,7 @@ in
   home.packages = with pkgs; [ adwaita-icon-theme papirus-icon-theme ];
 
   home.pointerCursor = {
+    enable = true;
     gtk.enable = true;
     x11.enable = true;
     package = pkgs.adwaita-icon-theme;
