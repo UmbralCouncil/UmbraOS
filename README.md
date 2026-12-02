@@ -37,7 +37,7 @@ self-contained training module.
 - **UmbraOS** and the **Umbra Course SDK** are open source.
 - **Umbra Learn/Education** remains free.
 - **Umbra Studio Professional** is a $120 perpetual license.
-- **Umbra Enterprise** is $500 annually, plus $50 per additional user.
+- **Umbra Enterprise** is $500 annually for five named users, plus $50 annually per additional user.
 
 ## UmbraOS Today
 
@@ -59,6 +59,17 @@ for Studio bundles, native builder requirements, and the first ARM release's
 remaining publication and boot-validation steps.
 
 ## Migrating an Existing NixOS Host
+
+Installed UmbraOS systems explicitly enable `users.mutableUsers`. Passwords
+changed with `passwd` and additional accounts created with normal user-management
+tools survive system rebuilds. Properties declared in the Nix configuration,
+such as the configured account's shell and supplementary groups, remain managed
+by NixOS.
+
+Home Manager continues to manage the account named by `settings.account.name`
+and activates during rebuilds. Accounts created locally do not automatically
+receive a Home Manager profile; add a `home-manager.users.<username>` entry to
+manage their settings too.
 
 Do not switch an existing machine directly to `.#default`: that output contains
 the repository development machine's hardware configuration and the fresh
@@ -99,6 +110,9 @@ switch also points `/etc/nixos/umbra` at the active migration snapshot.
   <a href="https://discord.gg/pKAbJ6EtrX"><strong>Join the Umbra Discord</strong></a>
 </p>
 
-## Support the Project
+## Paid license availability
 
-[Support The Umbra Project on Ko-fi](https://ko-fi.com/theumbraproject)
+Paid checkout is currently unavailable while payment-provider approval and
+launch checks are completed. Paddle is the intended provider, subject to
+approval. The prices above describe the planned offers. We are not currently
+accepting donations. See [plans and policies](https://taptsec.dev/pricing.html).

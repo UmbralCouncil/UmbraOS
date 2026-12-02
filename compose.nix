@@ -6,6 +6,10 @@
     ./modules/desktop/rice.nix
     ./modules/update.nix
   ] ++ lib.optional (!isLive) {
+    # Keep locally created accounts and password changes across rebuilds.
+    # Home Manager still activates declaratively for the configured account.
+    users.mutableUsers = true;
+
     home-manager.users.${settings.account.name} = {
       imports = [ ./modules/desktop/home-niri.nix ];
       programs.home-manager.enable = true;
@@ -28,7 +32,7 @@
       inherit (settings.account) group;
     }
     # Migration deliberately leaves the password unspecified. With the NixOS
-    # default `users.mutableUsers = true`, the existing /etc/shadow entry is
+    # explicit `users.mutableUsers = true`, the existing /etc/shadow entry is
     # retained byte-for-byte rather than copied into the world-readable store.
     // lib.optionalAttrs (
       !(settings.account.preservePassword or false)
