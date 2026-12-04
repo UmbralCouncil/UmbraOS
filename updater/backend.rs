@@ -162,6 +162,8 @@ fn allowed_checkout_change(line: &str) -> bool {
         "profile/default/hardware.nix"
             | "installer-settings.nix"
             | "modules/apps/user-installed.nix"
+            | "flake.nix"
+
     )
 }
 
