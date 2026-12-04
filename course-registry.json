@@ -8,7 +8,28 @@
       "author": "Umbra Project",
       "version": "1.0.0",
       "flake": "github:UmbralCouncil/data-forensics/2d6a0ce8f80b10c6582155acb9507c0758d75f82#umbra-course",
-      "tags": ["beginner", "forensics", "defensive", "official"],
+      "tags": [
+        "beginner",
+        "forensics",
+        "defensive",
+        "official"
+      ],
+      "featured": true
+    },
+    {
+      "id": "python-foundations-to-engineering",
+      "title": "Python: Foundations to Engineering — M01 Pilot",
+      "description": "Start with computational thinking and your first real Python scripts. Two beginner lessons, six practice checks, offline hints and a reviewed module assessment. This is the first module of the planned course.",
+      "author": "Umbra Project",
+      "version": "0.1.0",
+      "flake": "github:UmbralCouncil/python-foundations-to-engineering/d496683836b3f2321e31d702123b12dd903cb451#umbra-course",
+      "tags": [
+        "beginner",
+        "python",
+        "foundational",
+        "pilot",
+        "official"
+      ],
       "featured": true
     }
   ]
