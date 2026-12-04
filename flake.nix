@@ -20,7 +20,7 @@
       baseSettings = {
         timeZone = "America/Chicago";        # Set your timezone
         keyboardLayout = "us";
-        hostName = "umbra";
+        hostName = "umbradev";
         account = {
           name = "Umbra";
           # Direct builds are locked. The installer supplies a root-only

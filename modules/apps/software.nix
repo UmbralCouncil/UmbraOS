@@ -13,6 +13,7 @@
     commonPackages = with pkgs; [
       # Use the prefix 'unstable.' for unstable packages
       librewolf
+      nautilus
     ];
     installedPackages = [ umbraStudio umbraNote ] ++ commonPackages;
 in {

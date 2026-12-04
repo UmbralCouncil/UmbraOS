@@ -257,7 +257,7 @@ in
       margin-bottom = 8;
       margin-left = 10;
       margin-right = 10;
-      modules-left = [ "custom/umbra" "niri/workspaces" ];
+      modules-left = [ "custom/umbra" "niri/workspaces" "wlr/taskbar" ];
       modules-center = [ "niri/window" ];
       modules-right = [ "pulseaudio" "network" "bluetooth" "battery" "clock" "tray" ];
 
@@ -281,6 +281,14 @@ in
       "niri/window" = {
         format = "{title}";
         max-length = 64;
+      };
+      "wlr/taskbar" = {
+        format = "{icon}";
+        icon-size = 24;
+        tooltip-format = "{title}";
+        on-click = "activate";
+        on-click-middle = "close";
+        all-outputs = false;
       };
       clock = {
         format = "󰥔  {:%I:%M %p}";
@@ -443,6 +451,26 @@ in
         background: @umbra-panel;
         border: 1px solid rgba(157, 124, 255, 0.62);
         border-radius: 10px;
+      }
+      #taskbar {
+        margin: 5px 3px;
+        padding: 0 4px;
+        border-radius: 10px;
+        background: rgba(9, 14, 43, 0.84);
+      }
+
+      #taskbar button {
+        padding: 0 8px;
+        margin: 2px;
+        border-radius: 8px;
+      }
+
+      #taskbar button.active {
+        background: #6c55c9;
+      }
+
+      #taskbar button:hover {
+        background: #473a99;
       }
     '';
   };

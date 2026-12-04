@@ -34,8 +34,8 @@
     niri
     orca
     pavucontrol
-    pcmanfm
     pipewire.jack
+    pcmanfm
     polkit_gnome
     swaybg
     swaylock-effects
