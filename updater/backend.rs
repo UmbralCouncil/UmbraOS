@@ -148,6 +148,14 @@ fn test_boundary(name: &str) {
 #[cfg(not(test))]
 fn test_boundary(_name: &str) {}
 
+// Machine-local configuration may change independently of the upstream checkout.
+// Both checking for updates and installing them use this same exception list.
+const LOCAL_CHECKOUT_FILES: &[&str] = &[
+    "profile/default/hardware.nix",
+    "installer-settings.nix",
+    "modules/apps/user-installed.nix",
+];
+
 fn allowed_checkout_change(line: &str) -> bool {
     // Porcelain normally reports `XY path`, but tolerate the leading slash
     // form surfaced by installed-system tooling. Normalize only that one
@@ -157,14 +165,18 @@ fn allowed_checkout_change(line: &str) -> bool {
         return false;
     };
     let path = path.strip_prefix('/').unwrap_or(path);
-    matches!(
-        path,
-        "profile/default/hardware.nix"
-            | "installer-settings.nix"
-            | "modules/apps/user-installed.nix"
-            | "flake.nix"
+    LOCAL_CHECKOUT_FILES.contains(&path)
+}
 
-    )
+fn validate_checkout_status(status: &str) -> Result<(), String> {
+    for line in status.lines() {
+        if !allowed_checkout_change(line) {
+            return Err(format!(
+                "update blocked by unexpected checkout change: {line}"
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn validate_checkout() -> Result<(), String> {
@@ -221,15 +233,9 @@ fn validate_checkout() -> Result<(), String> {
     if git(&["symbolic-ref", "--short", "HEAD"])? != BRANCH {
         return Err("the checkout must be on main".into());
     }
-    let status = git(&["status", "--porcelain", "--untracked-files=all"])?;
-    for line in status.lines() {
-        if !allowed_checkout_change(line) {
-            return Err(format!(
-                "update blocked by unexpected checkout change: {line}"
-            ));
-        }
-    }
-    Ok(())
+    validate_checkout_status(&git(&[
+        "status", "--porcelain", "--untracked-files=all",
+    ])?)
 }
 
 fn revision(name: &str) -> Result<String, String> {
@@ -634,6 +640,47 @@ mod tests {
         ));
         assert!(!allowed_checkout_change("?? arbitrary-command"));
         assert!(!allowed_checkout_change(""));
+    }
+
+    #[test]
+    fn checker_accepts_installer_settings_in_each_git_state() {
+        for line in [
+            "?? installer-settings.nix",
+            " A installer-settings.nix",
+            "A  installer-settings.nix",
+            " M installer-settings.nix",
+            "M  installer-settings.nix",
+            "MM installer-settings.nix",
+            "AM installer-settings.nix",
+            "A installer-settings.nix",
+            "M /installer-settings.nix",
+        ] {
+            assert!(validate_checkout_status(line).is_ok(), "rejected {line:?}");
+        }
+    }
+
+    #[test]
+    fn checker_accepts_combined_machine_local_changes() {
+        assert!(validate_checkout_status("").is_ok());
+        assert!(validate_checkout_status(
+            " A installer-settings.nix\n M profile/default/hardware.nix\nMM modules/apps/user-installed.nix\n"
+        ).is_ok());
+    }
+
+    #[test]
+    fn installer_settings_exception_does_not_hide_source_changes() {
+        for path in [
+            "flake.nix",
+            "updater/backend.rs",
+            "other/installer-settings.nix",
+            "../installer-settings.nix",
+            "installer-settings.nix.backup",
+            "installer-settings.nix -> flake.nix",
+        ] {
+            let status = format!(" A installer-settings.nix\n M {path}\n");
+            let error = validate_checkout_status(&status).unwrap_err();
+            assert!(error.contains(path), "missing blocker in {error:?}");
+        }
     }
 
     #[test]
