@@ -24,12 +24,12 @@
 let
   release = {
     x86_64-linux = {
-      version = "0.2.3";
-      hash = "sha256-P9VPWwq1bAXHgTHSpcCO1Mgr4Pp5a73zPdK8G0KWv3E=";
+      version = "0.2.4";
+      hash = "sha256-hJPiF9rGJJ/O7YYTXF9A71fI3Yt971Xvwleoq863GkM=";
     };
     aarch64-linux = {
-      version = "0.2.2";
-      hash = "sha256-jWBtlpXjv8HHwYrHBjAQM0JtCh0/dIn+T8rvVgl29Uk=";
+      version = "0.2.4";
+      hash = "sha256-f6IFfgMrbNTic4+AGsQtONS7qBInpJN5Ey6ItvgxVYM=";
     };
   }.${stdenv.hostPlatform.system};
 in
