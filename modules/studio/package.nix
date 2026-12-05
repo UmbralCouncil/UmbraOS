@@ -25,8 +25,8 @@
 let
   release = {
     x86_64-linux = {
-      version = "0.2.6";
-      hash = "sha256-fy/nbxHUJ49h6TSd4UbAOseRtRX6Xaq220iebZvugFk=";
+      version = "0.2.7";
+      hash = "sha256-gC72Te2HjWKIBFVtLDFsxjDkZpl0uuoFXuRsKtywQJA=";
     };
     aarch64-linux = {
       version = "0.2.4";
