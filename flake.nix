@@ -1,6 +1,10 @@
 {
   description = "UmbraOS — x86_64 and ARM64 UEFI systems";
   inputs = {
+    umbra-gwd = {
+      url = "github:UmbralCouncil/UmbraGWD/376b6664cb4067180ef6c62f36a2dd54baf5f48b";
+      flake = false;
+    };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager.url = "github:nix-community/home-manager/release-26.11";
@@ -87,6 +91,7 @@
 
       # --- Buildable artifacts -------------------------------------------------
       packages.${system} = {
+        umbra-gwd = pkgs.callPackage "${inputs.umbra-gwd}/packaging/package.nix" {};
         # `nix build` at the repository root builds the primary distributable.
         default = inputs.self.nixosConfigurations."umbra-live-${system}".config.system.build.isoImage;
 

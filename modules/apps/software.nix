@@ -10,12 +10,13 @@
     umbraNote = pkgs.callPackage ../note/package.nix {
       releaseArchive = config.umbra.note.releaseArchive;
     };
+    umbraGwd = pkgs.callPackage "${inputs.umbra-gwd}/packaging/package.nix" {};
     commonPackages = with pkgs; [
       # Use the prefix 'unstable.' for unstable packages
       librewolf
       nautilus
     ];
-    installedPackages = [ umbraStudio umbraNote ] ++ commonPackages;
+    installedPackages = [ umbraStudio umbraNote umbraGwd ] ++ commonPackages;
 in {
   options.umbra.studio.releaseArchive = lib.mkOption {
     type = lib.types.nullOr lib.types.path;
