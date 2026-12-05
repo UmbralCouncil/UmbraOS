@@ -2,6 +2,7 @@
     # Bring in the unstable channel
     unstable = import inputs.nixpkgs-unstable { inherit (pkgs) system; };
     umbraStudio = pkgs.callPackage ../studio/package.nix {
+      gnomeTerminal = pkgs.gnome-terminal;
       releaseArchive = config.umbra.studio.releaseArchive;
       coreRunner = inputs.self.nixosConfigurations."umbra-core-lab-${pkgs.system}".config.microvm.declaredRunner;
       mistralCpuRunner = inputs.self.packages.${pkgs.system}.ai-runner-cpu;
@@ -16,7 +17,7 @@
       librewolf
       nautilus
     ];
-    installedPackages = [ umbraStudio umbraNote umbraGwd ] ++ commonPackages;
+    installedPackages = [ umbraStudio umbraNote umbraGwd pkgs.gnome-terminal ] ++ commonPackages;
 in {
   options.umbra.studio.releaseArchive = lib.mkOption {
     type = lib.types.nullOr lib.types.path;

@@ -18,6 +18,7 @@
   libxi,
   libxcursor,
   libxrandr,
+  gnomeTerminal,
   releaseArchive ? null,
 }:
 
@@ -65,6 +66,7 @@ stdenv.mkDerivation (finalAttrs: {
     mkdir -p $out
     cp -R bin share $out/
     wrapProgram $out/bin/umbra-studio \
+      --prefix PATH : "${lib.makeBinPath [ gnomeTerminal ]}" \
       --set UMBRA_MICROVM_RUNNER "${coreRunner}/bin/microvm-run" \
       --set UMBRA_MISTRAL_CPU_RUNNER "${mistralCpuRunner}/bin/mistralrs" \
       --set UMBRA_LLAMA_VULKAN_RUNNER "${llamaVulkanRunner}/bin/llama-server" \
