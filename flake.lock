@@ -123,17 +123,17 @@
     "umbra-gwd": {
       "flake": false,
       "locked": {
-        "lastModified": 1796442634,
-        "narHash": "sha256-Rudh3TTXxFCSD0eUpRyhGH+Z1s91wMcObQgvm6XUZ4Y=",
+        "lastModified": 1796447217,
+        "narHash": "sha256-TtexIBgqhuSRb+zhFOV57sPWD7FIMQMGpTZ4G/sMWPk=",
         "owner": "UmbralCouncil",
         "repo": "UmbraGWD",
-        "rev": "49f799064bb811421e61630f7ee06ed3f948bed7",
+        "rev": "54f9962f887c6f91bc7aabd77abe888afbd37ab1",
         "type": "github"
       },
       "original": {
         "owner": "UmbralCouncil",
         "repo": "UmbraGWD",
-        "rev": "49f799064bb811421e61630f7ee06ed3f948bed7",
+        "rev": "54f9962f887c6f91bc7aabd77abe888afbd37ab1",
         "type": "github"
       }
     }
