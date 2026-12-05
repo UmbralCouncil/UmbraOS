@@ -2,7 +2,7 @@
   description = "UmbraOS — x86_64 and ARM64 UEFI systems";
   inputs = {
     umbra-gwd = {
-      url = "github:UmbralCouncil/UmbraGWD/714c5b2c2966382fa795e7af74526131e65c6135";
+      url = "github:UmbralCouncil/UmbraGWD/49f799064bb811421e61630f7ee06ed3f948bed7";
       flake = false;
     };
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
