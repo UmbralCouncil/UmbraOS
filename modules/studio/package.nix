@@ -19,18 +19,22 @@
   libxcursor,
   libxrandr,
   gnomeTerminal,
+  electron,
+  fontConf,
   releaseArchive ? null,
 }:
 
 let
   release = {
     x86_64-linux = {
-      version = "0.2.7";
-      hash = "sha256-gC72Te2HjWKIBFVtLDFsxjDkZpl0uuoFXuRsKtywQJA=";
+      version = "0.3.0-preview.1";
+      hash = "sha256-HNHOZR3aY98R0GLCxppiaBjEh/3JNU7WoIMuiXqMatQ=";
+      electron = true;
     };
     aarch64-linux = {
       version = "0.2.4";
       hash = "sha256-f6IFfgMrbNTic4+AGsQtONS7qBInpJN5Ey6ItvgxVYM=";
+      electron = false;
     };
   }.${stdenv.hostPlatform.system};
 in
@@ -61,7 +65,46 @@ stdenv.mkDerivation (finalAttrs: {
 
   dontBuild = true;
 
-  installPhase = ''
+  installPhase = if release.electron then ''
+    runHook preInstall
+    mkdir -p $out
+    cp -R libexec share $out/
+    mkdir -p $out/bin $out/share/applications
+    makeWrapper ${electron}/bin/electron $out/bin/umbra-studio \
+      --add-flags "$out/share/umbra-studio/app" \
+      --set UMBRA_STUDIO_BACKEND "$out/libexec/umbra-studio-native" \
+      --set UMBRA_STUDIO_CLASSIC "$out/bin/umbra-studio-classic" \
+      --set UMBRA_MICROVM_RUNNER "${coreRunner}/bin/microvm-run" \
+      --set FONTCONFIG_FILE "${fontConf}"
+    makeWrapper $out/libexec/umbra-studio-native $out/bin/umbra-studio-classic \
+      --prefix PATH : "${lib.makeBinPath [ gnomeTerminal ]}" \
+      --set UMBRA_MICROVM_RUNNER "${coreRunner}/bin/microvm-run" \
+      --set UMBRA_MISTRAL_CPU_RUNNER "${mistralCpuRunner}/bin/mistralrs" \
+      --set UMBRA_LLAMA_VULKAN_RUNNER "${llamaVulkanRunner}/bin/llama-server" \
+      --set FONTCONFIG_FILE "${fontConf}" \
+      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath finalAttrs.buildInputs}"
+    cat > $out/share/applications/umbra-studio.desktop <<'DESKTOP'
+    [Desktop Entry]
+    Name=Umbra Studio
+    Comment=Isolated course labs
+    Exec=umbra-studio
+    Icon=umbra-studio
+    Terminal=false
+    Type=Application
+    Categories=Education;Development;
+    DESKTOP
+    cat > $out/share/applications/umbra-studio-classic.desktop <<'DESKTOP'
+    [Desktop Entry]
+    Name=Umbra Studio Classic
+    Comment=Studio stores, AI runtime, licensing, and professional labs
+    Exec=umbra-studio-classic
+    Icon=umbra-studio
+    Terminal=false
+    Type=Application
+    Categories=Education;Development;
+    DESKTOP
+    runHook postInstall
+  '' else ''
     runHook preInstall
     mkdir -p $out
     cp -R bin share $out/
@@ -75,7 +118,7 @@ stdenv.mkDerivation (finalAttrs: {
   '';
 
   meta = {
-    description = "Native Umbra security-training application";
+    description = "Umbra Studio learning application";
     license = lib.licenses.unfree;
     mainProgram = "umbra-studio";
     platforms = [ "x86_64-linux" "aarch64-linux" ];

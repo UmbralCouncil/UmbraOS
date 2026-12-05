@@ -6,6 +6,18 @@ Umbra Core microVM remains reproducible from this repository.
 
 ## Produce the archive
 
+For the x86 Electron preview, build locally from the UmbraStudio checkout:
+
+```sh
+./tools/build-electron-release
+```
+
+The script produces `dist-release/umbra-studio-x86_64-linux.tar.zst` and its
+checksum. The archive contains the compiled Rust backend, bundled Electron UI,
+Classic Studio fallback, icon, and EULA. UmbraOS provides the Electron runtime
+and Core guest runner. The ARM pin stays on the previous native release until
+an ARM Electron archive is built and validated.
+
 In the private UmbraStudio repository, tag the release or run the **Build
 proprietary release bundle** workflow manually. Download these workflow
 artifacts:

@@ -3,6 +3,8 @@
     unstable = import inputs.nixpkgs-unstable { inherit (pkgs) system; };
     umbraStudio = pkgs.callPackage ../studio/package.nix {
       gnomeTerminal = pkgs.gnome-terminal;
+      electron = pkgs.electron;
+      fontConf = pkgs.makeFontsConf { fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ]; };
       releaseArchive = config.umbra.studio.releaseArchive;
       coreRunner = inputs.self.nixosConfigurations."umbra-core-lab-${pkgs.system}".config.microvm.declaredRunner;
       mistralCpuRunner = inputs.self.packages.${pkgs.system}.ai-runner-cpu;
