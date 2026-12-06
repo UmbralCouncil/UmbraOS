@@ -14,10 +14,25 @@
   ];
 
   services.getty.autologinUser = "root";
+  programs.zsh.enable = true;
+  programs.starship = {
+    enable = true;
+    enableBashIntegration = false;
+    settings = {
+      add_newline = false;
+      format = "$username$hostname $directory$git_branch $character";
+      username = { show_always = true; format = "[$user]($style)"; style_root = "bold red"; };
+      hostname = { ssh_only = false; format = "[@$hostname]($style)"; style = "bold cyan"; };
+      directory = { format = "[󰉋 $path]($style)"; style = "bold blue"; truncation_length = 3; };
+      git_branch = { format = " [ $branch]($style)"; style = "bold purple"; };
+      character = { success_symbol = "[❯](bold green)"; error_symbol = "[❯](bold red)"; };
+    };
+  };
   users.users.root = {
     password = "";
     home = lib.mkForce "/home/operator";
     createHome = true;
+    shell = pkgs.zsh;
   };
 
   environment.systemPackages = with pkgs; [
@@ -38,6 +53,9 @@
     serviceConfig.Type = "oneshot";
     script = ''
       install -d -m 0700 -o root -g root /home/operator
+      if [ ! -e /home/operator/.zshrc ]; then
+        install -m 0600 -o root -g root /dev/null /home/operator/.zshrc
+      fi
       install -d -m 0755 /opt/umbra/source /opt/umbra/config/nested /opt/umbra/data /var/log
       cat > /home/operator/.profile <<'PROFILE'
       export PATH=/run/current-system/sw/bin

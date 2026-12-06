@@ -21,8 +21,8 @@
       "title": "Python: Foundations to Engineering — M01 Pilot",
       "description": "Start with computational thinking and your first real Python scripts. Two beginner lessons, six practice checks, offline hints and a reviewed module assessment. This is the first module of the planned course.",
       "author": "Umbra Project",
-      "version": "0.1.0",
-      "flake": "github:UmbralCouncil/python-foundations-to-engineering/d496683836b3f2321e31d702123b12dd903cb451#umbra-course",
+      "version": "0.1.1",
+      "flake": "github:UmbralCouncil/python-foundations-to-engineering/1a291375894cd2b792b1f0ee72467ebf5262400e#umbra-course",
       "tags": [
         "beginner",
         "python",
