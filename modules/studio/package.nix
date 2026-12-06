@@ -27,8 +27,8 @@
 let
   release = {
     x86_64-linux = {
-      version = "0.3.0-preview.2";
-      hash = "sha256-IpLXffDqicPasPy8Wnz7HbAi23/PJyzvr1R4JlFjh9w=";
+      version = "0.3.0-preview.3";
+      hash = "sha256-pjvAQ7mwrDwnctcvgxWGqF3KWnO04Q//7LAYjcjnuk0=";
       electron = true;
     };
     aarch64-linux = {
@@ -75,6 +75,8 @@ stdenv.mkDerivation (finalAttrs: {
       --set UMBRA_STUDIO_BACKEND "$out/libexec/umbra-studio-native" \
       --set UMBRA_STUDIO_CLASSIC "$out/bin/umbra-studio-classic" \
       --set UMBRA_MICROVM_RUNNER "${coreRunner}/bin/microvm-run" \
+      --set UMBRA_MISTRAL_CPU_RUNNER "${mistralCpuRunner}/bin/mistralrs" \
+      --set UMBRA_LLAMA_VULKAN_RUNNER "${llamaVulkanRunner}/bin/llama-server" \
       --set FONTCONFIG_FILE "${fontConf}"
     makeWrapper $out/libexec/umbra-studio-native $out/bin/umbra-studio-classic \
       --prefix PATH : "${lib.makeBinPath [ gnomeTerminal ]}" \
