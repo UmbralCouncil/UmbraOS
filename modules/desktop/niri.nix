@@ -35,7 +35,7 @@
     orca
     pavucontrol
     pipewire.jack
-    pcmanfm
+    nautilus
     polkit_gnome
     swaybg
     swaylock-effects
