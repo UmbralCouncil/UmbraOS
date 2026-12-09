@@ -107,7 +107,7 @@ in
           Mod+Shift+Slash { show-hotkey-overlay; }
           Mod+Q hotkey-overlay-title="Open Kitty" { spawn "${pkgs.kitty}/bin/kitty"; }
           Mod+Shift+Q hotkey-overlay-title="Open accessible terminal" { spawn "${pkgs.gnome-terminal}/bin/gnome-terminal"; }
-          Mod+E hotkey-overlay-title="Open Files" { spawn "${pkgs.pcmanfm}/bin/pcmanfm"; }
+          Mod+E hotkey-overlay-title="Open Files" { spawn "${pkgs.nautilus}/bin/nautilus"; }
           Mod+R hotkey-overlay-title="Search Applications" { spawn "${pkgs.wofi}/bin/wofi" "--show" "drun"; }
           Mod+L allow-when-locked=true hotkey-overlay-title="Lock Session" { spawn "${pkgs.swaylock-effects}/bin/swaylock"; }
           Mod+Alt+S hotkey-overlay-title="Toggle Orca screen reader" { spawn-sh "if ${pkgs.procps}/bin/pgrep -x orca >/dev/null; then ${pkgs.procps}/bin/pkill -x orca; else ${pkgs.orca}/bin/orca; fi"; }
