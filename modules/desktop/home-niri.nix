@@ -174,6 +174,10 @@ in
       cursor #9d7cff
       window_padding_width 8
       confirm_os_window_close 0
+      map shift+up scroll_line_up
+      map shift+down scroll_line_down
+      map shift+page_up scroll_page_up
+      map shift+page_down scroll_page_down
     '';
 
     "mako/config".text = ''
