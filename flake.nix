@@ -116,6 +116,12 @@
           install -Dm644 ${./course-registry.json} $out/registry.json
         '';
 
+        # Public, reviewable Professional Lab catalog. Studio fetches this
+        # output from UmbraOS and can cache the last valid copy for offline use.
+        lab-registry = pkgs.runCommand "umbra-lab-registry" { } ''
+          install -Dm644 ${./lab-registry.json} $out/registry.json
+        '';
+
         # Approved local tutor models. This output contains metadata only; model
         # weights are downloaded by Studio after explicit learner consent.
         model-registry = pkgs.runCommand "umbra-model-registry" { } ''
