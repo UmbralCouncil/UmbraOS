@@ -2,7 +2,6 @@
     # Bring in the unstable channel
     unstable = import inputs.nixpkgs-unstable { inherit (pkgs) system; };
     umbraStudio = pkgs.callPackage ../studio/package.nix {
-      gnomeTerminal = pkgs.gnome-terminal;
       electron = pkgs.electron;
       fontConf = pkgs.makeFontsConf { fontDirectories = [ pkgs.nerd-fonts.jetbrains-mono ]; };
       releaseArchive = config.umbra.studio.releaseArchive;
@@ -13,7 +12,7 @@
     umbraNote = pkgs.callPackage ../note/package.nix {
       releaseArchive = config.umbra.note.releaseArchive;
     };
-    umbraGwd = pkgs.callPackage "${inputs.umbra-gwd}/packaging/package.nix" {};
+    umbraGwd = pkgs.callPackage ../gwd/package.nix {};
     commonPackages = with pkgs; [
       # Use the prefix 'unstable.' for unstable packages
       librewolf
@@ -35,10 +34,9 @@ in {
   # ephemeral live account has no writable profile, so expose them system-wide.
   config = lib.mkMerge [
     {
-      # Studio is proprietary; keep the exception narrow so other unfree
-      # packages are not silently admitted into UmbraOS.
+      # Studio and the currently unlicensed GWD binary need narrow exceptions.
       nixpkgs.config.allowUnfreePredicate = pkg:
-        lib.getName pkg == "umbra-studio-bin";
+        builtins.elem (lib.getName pkg) [ "umbra-studio-bin" "umbra-gwd-bin" ];
 
       # Electron requires Chromium's privileged sandbox helper when user
       # namespaces are unavailable. NixOS installs and owns this setuid wrapper

@@ -8,7 +8,7 @@
 let
   release = {
     x86_64-linux = { version = "0.0.4"; hash = "sha256-gb6KnUTGgV9FrHEZjHYnza2TY6F3kd6y3AiiTLxq60E="; };
-    aarch64-linux = { version = "0.0.3"; hash = "sha256-zFDQVP21Fjjry1qs80wlan5VxC3A81HjuYvV1v2+y0k="; };
+    aarch64-linux = { version = "0.0.4"; hash = "sha256-9Zesh4s0r/iJ5pey8YeOPSvqQa0bQECVy/BIJbhLf80="; };
   }.${stdenv.hostPlatform.system};
 in stdenv.mkDerivation (finalAttrs: {
   pname = "umbra-note-bin";

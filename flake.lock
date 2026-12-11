@@ -80,8 +80,7 @@
         "microvm": "microvm",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "silentSDDM": "silentSDDM",
-        "umbra-gwd": "umbra-gwd"
+        "silentSDDM": "silentSDDM"
       }
     },
     "silentSDDM": {
@@ -118,23 +117,6 @@
       "original": {
         "type": "git",
         "url": "https://spectrum-os.org/git/spectrum"
-      }
-    },
-    "umbra-gwd": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796447217,
-        "narHash": "sha256-TtexIBgqhuSRb+zhFOV57sPWD7FIMQMGpTZ4G/sMWPk=",
-        "owner": "UmbralCouncil",
-        "repo": "UmbraGWD",
-        "rev": "54f9962f887c6f91bc7aabd77abe888afbd37ab1",
-        "type": "github"
-      },
-      "original": {
-        "owner": "UmbralCouncil",
-        "repo": "UmbraGWD",
-        "rev": "54f9962f887c6f91bc7aabd77abe888afbd37ab1",
-        "type": "github"
       }
     }
   },

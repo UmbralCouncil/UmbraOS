@@ -63,11 +63,11 @@ umbra.studio.releaseArchive = /absolute/path/umbra-studio-aarch64-linux.tar.zst;
 This must be the archive for the target architecture. Never put the private
 Studio source repository into the public OS flake or ISO.
 
-`tools/beefcake` builds and releases **both architectures in one run**. It uploads
-the two Studio archives and checksums to GitHub, verifies both public downloads,
-updates both OS pins, and then builds and uploads both ISOs and their checksums
-to SourceForge. Each ISO filename includes `x86_64-linux` or `aarch64-linux`.
-The standalone GitHub workflows remain available for artifact-only builds.
+`tools/beefcake` builds and releases **both architectures in one run**. It
+publishes Studio, Note, and GWD archives and checksums to GitHub, verifies
+public downloads, updates both OS pins for each app, then builds and uploads
+both ISOs and checksums to SourceForge. Each ISO filename includes
+`x86_64-linux` or `aarch64-linux`. Builds run locally.
 
 ## Use your existing PC with ARM emulation
 

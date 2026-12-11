@@ -6,49 +6,28 @@ Umbra Core microVM remains reproducible from this repository.
 
 ## Produce the archive
 
-For the x86 Electron preview, build locally from the UmbraStudio checkout:
+Build the Electron release locally from the UmbraStudio checkout:
 
 ```sh
-./tools/build-electron-release
+./tools/build-electron-release x86_64-linux
+./tools/build-electron-release aarch64-linux
 ```
 
-The script produces `dist-release/umbra-studio-x86_64-linux.tar.zst` and its
-checksum. The archive contains the compiled Rust backend, bundled Electron UI,
-Classic Studio fallback, icon, and EULA. UmbraOS provides the Electron runtime
-and Core guest runner. The ARM pin stays on the previous native release until
-an ARM Electron archive is built and validated.
-
-In the private UmbraStudio repository, tag the release or run the **Build
-proprietary release bundle** workflow manually. Download these workflow
-artifacts:
-
-- `umbra-studio-x86_64-linux.tar.zst`
-- `umbra-studio-x86_64-linux.tar.zst.sha256`
-- `umbra-studio-aarch64-linux.tar.zst`
-- `umbra-studio-aarch64-linux.tar.zst.sha256`
-
-The workflow builds each architecture on a native runner. Keep the archive
-and checksum names architecture-specific; each target has its own hash in
-`modules/studio/package.nix`. See [ARM64 builds](arm64.md) for the initial ARM
-release prerequisite.
-
-The workflow rejects Rust sources, Cargo manifests, source maps, private build
-paths, and Data Forensics material in the archive.
+The second command builds the Rust backend for ARM and reuses the
+architecture-neutral Electron UI. Each archive contains the native backend,
+compiled UI, icon, and EULA. It contains no Classic interface. UmbraOS supplies
+the Electron runtime and MicroVM runner. The release helper audits each archive
+for required files, architecture, and source leaks.
 
 ## Publish and pin
 
-1. Create the public UmbraOS release `studio-v<version>`.
-2. Attach both architectures' archives and checksum files without unpacking them.
-3. Set the same version in `modules/studio/package.nix`.
-4. Run an UmbraOS build. The first build fails with the expected fixed-output
-   hash and prints the archive's actual Nix hash.
-5. Replace `lib.fakeHash` with that `sha256-...` value.
-6. Build the persistent configuration and installer ISO.
+Publish both archives and `.sha256` files to the public UmbraOS GitHub release
+`studio-v<version>`. Set the corresponding version and SHA-256 SRI hash for each
+architecture in `modules/studio/package.nix`. BEEFCAKE performs these steps
+and verifies public downloads before changing the pins.
 
-```sh
-nix build .#nixosConfigurations.default.config.system.build.toplevel
-nix build .#iso
-```
+Build the persistent UmbraOS configuration and both live ISOs locally before
+shipping them. The live ISO and installed system have distinct package sets.
 
 The installed closure contains the compiled Studio application, its desktop
 assets and EULA, plus the open Umbra Core guest runner. It does not contain the
@@ -60,39 +39,41 @@ and builds the persistent configuration into the target system.
 
 ## Automated release: BEEFCAKE
 
-Run the interactive release orchestrator from the UmbraOS checkout:
+`./tools/beefcake` locally builds and audits Umbra Studio, Umbra Note, and
+Umbra GWD for x86_64 and aarch64 Linux. It publishes application archives and
+checksums to their GitHub releases, verifies the public downloads, and updates
+architecture-specific UmbraOS version and SHA-256 pins. It then builds both
+UmbraOS ISOs and uploads each ISO with its checksum to SourceForge using
+resumable rsync. The pair is built before either upload begins.
 
 ```sh
-./tools/beefcake
+./tools/beefcake --version 0.3.0-preview.5 --note-version 0.0.4 \
+  --gwd-version 0.4.0 --yes
 ```
 
-It first tests that both x86 and ARM builds can execute, then updates Studio's
-version and builds both source-free bundles. Before publishing, it checks each
-archive for the expected files and ELF architecture. It publishes the archives
-and checksums to the same GitHub release, verifies both public downloads, and
-updates both SRI hashes in UmbraOS. It then builds both ISOs and
-uploads the pair and their checksums to SourceForge using resumable rsync.
+Run from a clean source checkout for each app. `UMBRA_STUDIO_DIR`,
+`UMBRA_NOTE_DIR`, and `UMBRA_GWD_DIR` can select separate worktrees. The
+orchestrator verifies Studio and Note package versions rather than rewriting
+source files. Existing audited archives are reused on restart. GWD's ARM
+packager fetches the matching official Electron runtime, verifies its pinned
+SHA-256, and rejects native files with the wrong architecture. Note 0.0.4 has
+a matching ARM packager for its existing x86 release. Future Note releases
+must use their own ARM Nix output until explicitly supported.
 
-ISO names include the architecture, for example:
+The ISO names include the architecture, such as
+`UmbraOS-26.11-20261211-x86_64-linux.iso` and the corresponding
+`aarch64-linux.iso`. If that pair exists locally, BEEFCAKE chooses the next
+shared revision. A checkout lock prevents overlapping release runs. GitHub
+application publication occurs before the ISO build, so a failed ISO does not
+roll back an application release. `--skip-sourceforge` still builds both ISOs.
+`--continue-sourceforge` resumes upload of the newest verified local ISO pair.
+`--check-builders` only tests the build setup. Use `--jobs` and `--cores` to
+limit local build pressure. `--proxy HOST:PORT` can route downloads and
+SourceForge SSH through a CONNECT proxy.
 
-```text
-UmbraOS-26.05-20260910-x86_64-linux.iso
-UmbraOS-26.05-20260910-aarch64-linux.iso
-```
-
-If either local filename already exists, both use the next shared revision
-(`20260910v2`, and so on). An existing file is not overwritten. A per-checkout
-lock prevents overlapping BEEFCAKE runs. SourceForge receives neither ISO until
-both builds pass. GitHub Studio publication occurs earlier;
-a later ISO failure does not roll back the Studio release. Re-running reuses
-Nix build results and replaces the GitHub assets with `--clobber`.
-
-Pass a CONNECT proxy interactively or with `--proxy HOST:PORT`.
-`--skip-sourceforge` skips both ISO uploads but still releases Studio to GitHub.
-`--check-builders` only tests the build setup; it never edits versions or
-publishes. `--jobs` and `--cores` control local build parallelism. See the
-[ARM64 builder guide](arm64.md) for local QEMU emulation, optional SSH builders,
-and Android limitations.
+The `--update` option commits and syncs app and UmbraOS worktrees after the
+verified application pins. Use it only with clean release worktrees; the
+normal mode leaves source changes available for review and a separate commit.
 
 Run the orchestration regression tests without building or publishing:
 
