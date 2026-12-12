@@ -1,9 +1,9 @@
-{ lib, stdenv, fetchurl, autoPatchelfHook, wrapGAppsHook4, zstd,
+{ lib, stdenv, fetchurl, autoPatchelfHook, wrapGAppsHook4, makeWrapper, zstd, tmux,
   gtk4, glib, pango, cairo, gdk-pixbuf, graphene, at-spi2-core }:
 
 let
   release = {
-    x86_64-linux = { version = "0.1.0"; hash = "sha256-vC6DtbS4M4CKWjtMMR2wblfSwYgF5CO9yahNpBd62/g="; };
+    x86_64-linux = { version = "0.1.1"; hash = "sha256-lCZgEj5i+j0uFGMNEa5kDl0b1NaErjP7jNpUMMfVYH8="; };
     aarch64-linux = { version = "0.1.0"; hash = "sha256-UvVXX131CCATGle4FYMq9N4N+QI2sVTeq0FHkj+JPps="; };
   }.${stdenv.hostPlatform.system};
 in stdenv.mkDerivation (finalAttrs: {
@@ -14,7 +14,7 @@ in stdenv.mkDerivation (finalAttrs: {
     inherit (release) hash;
   };
   sourceRoot = ".";
-  nativeBuildInputs = [ autoPatchelfHook wrapGAppsHook4 zstd ];
+  nativeBuildInputs = [ autoPatchelfHook wrapGAppsHook4 makeWrapper zstd ];
   buildInputs = [ gtk4 glib pango cairo gdk-pixbuf graphene at-spi2-core ];
   dontBuild = true;
   installPhase = ''
@@ -25,6 +25,9 @@ in stdenv.mkDerivation (finalAttrs: {
     cp bin/.pibble-wrapped $out/bin/pibble
     chmod +x $out/bin/pibble
     runHook postInstall
+  '';
+  postFixup = ''
+    wrapProgram "$out/bin/pibble" --prefix PATH : ${tmux}/bin
   '';
   meta = {
     description = "Accessibility-first terminal emulator";
