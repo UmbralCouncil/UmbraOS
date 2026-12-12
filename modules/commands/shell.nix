@@ -1,6 +1,7 @@
 { lib, pkgs, settings ? null, isLive ? false, ... }:
 let
   homeShell = {
+    home.sessionPath = [ "$HOME/.local/bin" ];
     programs.zsh = {
       enable = true;
       enableCompletion = true;
