@@ -27,7 +27,6 @@
   environment.systemPackages = with pkgs; [
     adwaita-icon-theme
     gnome-terminal
-    kitty
     libnotify
     mako
     networkmanagerapplet

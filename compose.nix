@@ -63,7 +63,7 @@
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
-    extraSpecialArgs = { inherit settings isLive; };
+    extraSpecialArgs = { inherit settings isLive inputs; };
     backupFileExtension = "hm-backup";
     overwriteBackup = true;
     verbose = true;

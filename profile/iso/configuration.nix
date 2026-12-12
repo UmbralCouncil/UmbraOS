@@ -9,6 +9,7 @@ let
     extraSpecialArgs = {
       settings = null;
       isLive = true;
+      inherit inputs;
     };
     modules = [
       ../../modules/desktop/home-niri.nix
@@ -86,7 +87,6 @@ in
     "d /home/nixos/Pictures 0755 nixos users - -"
     "d /home/nixos/Videos 0755 nixos users - -"
     "d /home/nixos/.config 0755 nixos users - -"
-    "d /home/nixos/.config/kitty 0755 nixos users - -"
     "d /home/nixos/.config/mako 0755 nixos users - -"
     "d /home/nixos/.config/niri 0755 nixos users - -"
     "d /home/nixos/.config/swaylock 0755 nixos users - -"
@@ -96,7 +96,6 @@ in
     "d /home/nixos/.config/gtk-4.0 0755 nixos users - -"
     "L+ /home/nixos/.zshrc - nixos users - ${riceHome}/home-files/.zshrc"
     "L+ /home/nixos/.config/user-dirs.dirs - nixos users - ${riceHome}/home-files/.config/user-dirs.dirs"
-    "L+ /home/nixos/.config/kitty/kitty.conf - nixos users - ${riceHome}/home-files/.config/kitty/kitty.conf"
     "L+ /home/nixos/.config/mako/config - nixos users - ${riceHome}/home-files/.config/mako/config"
     "L+ /home/nixos/.config/niri/config.kdl - nixos users - ${riceHome}/home-files/.config/niri/config.kdl"
     "L+ /home/nixos/.config/niri/live.kdl - nixos users - ${liveNiriConfig}"

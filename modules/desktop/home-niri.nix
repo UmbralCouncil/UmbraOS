@@ -1,5 +1,6 @@
-{ lib, pkgs, settings ? null, ... }:
+{ lib, pkgs, inputs, settings ? null, ... }:
 let
+  pibble = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pibble;
   wallpaper = ../../assets/home_wallpaper.png;
   applicationButton = ../../assets/darkmode_application_button.svg;
   allowedKeyboardLayouts = [ "us" "gb" "de" "fr" "es" "it" "br" "pl" "se" "no" "dk" "fi" ];
@@ -11,6 +12,8 @@ let
 in
 {
   home.packages = with pkgs; [ adwaita-icon-theme papirus-icon-theme ];
+
+  home.sessionVariables.TERMINAL = "${pibble}/bin/pibble";
 
   home.pointerCursor = {
     enable = true;
@@ -38,6 +41,7 @@ in
 
       environment {
           GTK_THEME "Adwaita:dark"
+          TERMINAL "${pibble}/bin/pibble"
           XCURSOR_THEME "Adwaita"
           XCURSOR_SIZE "24"
       }
@@ -105,7 +109,7 @@ in
 
       binds {
           Mod+Shift+Slash { show-hotkey-overlay; }
-          Mod+Q hotkey-overlay-title="Open Kitty" { spawn "${pkgs.kitty}/bin/kitty"; }
+          Mod+Q hotkey-overlay-title="Open Pibble" { spawn "${pibble}/bin/pibble"; }
           Mod+Shift+Q hotkey-overlay-title="Open accessible terminal" { spawn "${pkgs.gnome-terminal}/bin/gnome-terminal"; }
           Mod+E hotkey-overlay-title="Open Files" { spawn "${pkgs.nautilus}/bin/nautilus"; }
           Mod+R hotkey-overlay-title="Search Applications" { spawn "${pkgs.wofi}/bin/wofi" "--show" "drun"; }
@@ -164,21 +168,6 @@ in
 
     # The live image replaces this with its installer autostart declaration.
     "niri/live.kdl".text = "";
-
-    "kitty/kitty.conf".text = ''
-      font_family JetBrainsMono Nerd Font
-      font_size 11.0
-      background #040718
-      foreground #f2f4ff
-      selection_background #6c55c9
-      cursor #9d7cff
-      window_padding_width 8
-      confirm_os_window_close 0
-      map shift+up scroll_line_up
-      map shift+down scroll_line_down
-      map shift+page_up scroll_page_up
-      map shift+page_down scroll_page_down
-    '';
 
     "mako/config".text = ''
       font=Noto Sans 11
@@ -310,7 +299,7 @@ in
         format-ethernet = "󰈀  wired";
         format-disconnected = "󰖪  offline";
         tooltip-format = "{ifname}: {ipaddr}/{cidr}";
-        on-click = "/run/current-system/sw/bin/kitty /run/current-system/sw/bin/nmtui";
+        on-click = "${pkgs.gnome-terminal}/bin/gnome-terminal -- ${pkgs.networkmanager}/bin/nmtui";
       };
       bluetooth = {
         format = "  {status}";
