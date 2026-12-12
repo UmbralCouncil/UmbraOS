@@ -1,10 +1,8 @@
 {
   description = "UmbraOS — x86_64 and ARM64 UEFI systems";
   inputs = {
-    pibble.url = "github:UmbralCouncil/pibble/44d4d2b6485745d839a3521374bfe6ec9f2088d7";
-    # Linda (NVDA brought to Linux), the screen reader. Pinned
-    # to a revision like pibble; its own nixpkgs inputs stay as upstream locks
-    # them (it pins Python 3.13 and the NVDA-matched eSpeak NG).
+    # Linda (NVDA brought to Linux), the screen reader. Its own nixpkgs
+    # inputs stay as upstream locks (Python 3.13 and NVDA-matched eSpeak NG).
     linda.url = "github:Mudb0y/linda/0f839cc5c7cc664b900c4152ce2aff670d92c98d";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -94,7 +92,7 @@
       packages.${system} = {
         umbra-gwd = pkgs.callPackage ./modules/gwd/package.nix {};
         umbra-note = pkgs.callPackage ./modules/note/package.nix {};
-        pibble = inputs.pibble.packages.${system}.default;
+        pibble = pkgs.callPackage ./modules/pibble/package.nix {};
         linda = inputs.linda.packages.${system}.default;
         # `nix build` at the repository root builds the primary distributable.
         default = inputs.self.nixosConfigurations."umbra-live-${system}".config.system.build.isoImage;

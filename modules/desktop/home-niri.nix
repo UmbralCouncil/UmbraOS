@@ -1,6 +1,7 @@
 { lib, pkgs, inputs, settings ? null, ... }:
 let
   pibble = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pibble;
+  linda = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.linda;
   wallpaper = ../../assets/home_wallpaper.png;
   applicationButton = ../../assets/darkmode_application_button.svg;
   allowedKeyboardLayouts = [ "us" "gb" "de" "fr" "es" "it" "br" "pl" "se" "no" "dk" "fi" ];
@@ -14,6 +15,11 @@ in
   home.packages = with pkgs; [ adwaita-icon-theme papirus-icon-theme ];
 
   home.sessionVariables.TERMINAL = "${pibble}/bin/pibble";
+  # Tell Chromium/Electron and Qt programs a screen reader is present even
+  # when they start before Linda does, so they expose their accessibility
+  # trees. Linda upstream recommends both variables for the whole session.
+  home.sessionVariables.ACCESSIBILITY_ENABLED = "1";
+  home.sessionVariables.QT_LINUX_ACCESSIBILITY_ALWAYS_ON = "1";
 
   home.pointerCursor = {
     enable = true;
@@ -44,6 +50,8 @@ in
           TERMINAL "${pibble}/bin/pibble"
           XCURSOR_THEME "Adwaita"
           XCURSOR_SIZE "24"
+          ACCESSIBILITY_ENABLED "1"
+          QT_LINUX_ACCESSIBILITY_ALWAYS_ON "1"
       }
 
       cursor {
@@ -114,7 +122,11 @@ in
           Mod+E hotkey-overlay-title="Open Files" { spawn "${pkgs.nautilus}/bin/nautilus"; }
           Mod+R hotkey-overlay-title="Search Applications" { spawn "${pkgs.wofi}/bin/wofi" "--show" "drun"; }
           Mod+L allow-when-locked=true hotkey-overlay-title="Lock Session" { spawn "${pkgs.swaylock-effects}/bin/swaylock"; }
-          Mod+Alt+S hotkey-overlay-title="Toggle Orca screen reader" { spawn-sh "if ${pkgs.procps}/bin/pgrep -x orca >/dev/null; then ${pkgs.procps}/bin/pkill -x orca; else ${pkgs.orca}/bin/orca; fi"; }
+          // Linda's launcher execs Python on linda.py, so match its cmdline,
+          // not a "linda" process name. The [l] keeps pgrep/pkill from
+          // matching this shell's own command line, which contains the path.
+
+          Mod+Alt+S hotkey-overlay-title="Toggle Linda screen reader" { spawn-sh "if ${pkgs.procps}/bin/pgrep -f '${linda}/share/[l]inda/linda.py' >/dev/null; then ${pkgs.procps}/bin/pkill -f '${linda}/share/[l]inda/linda.py'; else ${linda}/bin/linda; fi"; }
           Mod+C { close-window; }
           Mod+M { quit; }
           Mod+V { toggle-window-floating; }

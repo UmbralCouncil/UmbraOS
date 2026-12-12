@@ -19,7 +19,7 @@
     users.users.${settings.account.name} = {
       isNormalUser = true;
       extraGroups = lib.unique (
-        [ "networkmanager" "wheel" ] ++ (settings.account.extraGroups or [ ])
+        [ "networkmanager" "wheel" "brlapi" ] ++ (settings.account.extraGroups or [ ])
       );
     }
     // lib.optionalAttrs (settings.account ? uid) {
