@@ -74,12 +74,48 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "pibble": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1797055581,
+        "narHash": "sha256-UFb+QVRTTusf2uaNqIy2Kf2XCrU7l8y0o8Z/5Bqo8Lw=",
+        "owner": "UmbralCouncil",
+        "repo": "pibble",
+        "rev": "ea8947824f733b5a65e80f14adf169c5fbe9b107",
+        "type": "github"
+      },
+      "original": {
+        "owner": "UmbralCouncil",
+        "repo": "pibble",
+        "rev": "ea8947824f733b5a65e80f14adf169c5fbe9b107",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
         "microvm": "microvm",
         "nixpkgs": "nixpkgs",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "pibble": "pibble",
         "silentSDDM": "silentSDDM"
       }
     },

@@ -121,6 +121,7 @@ in
   # privileged operations never run in the GUI process.
   environment.systemPackages = with pkgs; [
     umbraInstaller
+    inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pibble
     git
     parted
     gptfdisk

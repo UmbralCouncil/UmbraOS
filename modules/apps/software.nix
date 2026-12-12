@@ -13,12 +13,13 @@
       releaseArchive = config.umbra.note.releaseArchive;
     };
     umbraGwd = pkgs.callPackage ../gwd/package.nix {};
+    pibble = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pibble;
     commonPackages = with pkgs; [
       # Use the prefix 'unstable.' for unstable packages
       librewolf
       nautilus
     ];
-    installedPackages = [ umbraStudio umbraNote umbraGwd pkgs.gnome-terminal ] ++ commonPackages;
+    installedPackages = [ umbraStudio umbraNote umbraGwd pkgs.gnome-terminal pibble ] ++ commonPackages;
 in {
   options.umbra.studio.releaseArchive = lib.mkOption {
     type = lib.types.nullOr lib.types.path;
