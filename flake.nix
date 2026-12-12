@@ -1,7 +1,7 @@
 {
   description = "UmbraOS — x86_64 and ARM64 UEFI systems";
   inputs = {
-    pibble.url = "github:UmbralCouncil/pibble/03cfa59055219722d3790438519b9dfb339f330f";
+    pibble.url = "github:UmbralCouncil/pibble/bc0f6c034da1ccd56c7dcf7c521adaea9afa36ab";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     home-manager.url = "github:nix-community/home-manager/release-26.11";

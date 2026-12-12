@@ -95,17 +95,17 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797060428,
-        "narHash": "sha256-yZoOY1Zpe+rjQ9V0dqy5TwlNVvivudEoMg1WprZhSyQ=",
+        "lastModified": 1797062321,
+        "narHash": "sha256-JKUl/RjVhmyGdhv8mtXjRsK1j7Q0P9TmAx+dbBdz9Nc=",
         "owner": "UmbralCouncil",
         "repo": "pibble",
-        "rev": "03cfa59055219722d3790438519b9dfb339f330f",
+        "rev": "bc0f6c034da1ccd56c7dcf7c521adaea9afa36ab",
         "type": "github"
       },
       "original": {
         "owner": "UmbralCouncil",
         "repo": "pibble",
-        "rev": "03cfa59055219722d3790438519b9dfb339f330f",
+        "rev": "bc0f6c034da1ccd56c7dcf7c521adaea9afa36ab",
         "type": "github"
       }
     },
