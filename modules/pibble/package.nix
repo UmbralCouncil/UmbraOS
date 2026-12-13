@@ -34,13 +34,13 @@ in stdenv.mkDerivation (finalAttrs: {
     Name=Pibble
     Comment=Accessibility-first terminal emulator
     Exec=pibble
-    Icon=org.pibble.Pibble
+    Icon=pibble
     Terminal=false
     StartupWMClass=org.pibble.Pibble
     Keywords=terminal;shell;console;
     Categories=System;TerminalEmulator;
     DESKTOP
-    install -Dm644 ${../../assets/pibble.png} $out/share/icons/hicolor/512x512/apps/org.pibble.Pibble.png
+    install -Dm644 ${../../assets/pibble.png} $out/share/icons/hicolor/512x512/apps/pibble.png
     runHook postInstall
   '';
   postFixup = ''
