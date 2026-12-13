@@ -1,4 +1,4 @@
-{ lib, stdenv, fetchurl, autoPatchelfHook, makeWrapper, zstd,
+{ lib, stdenv, fetchurl, autoPatchelfHook, makeWrapper, zstd, electron,
   alsa-lib, atk, at-spi2-atk, cairo, cups, dbus, expat, fontconfig, freetype,
   glib, gtk3, libdrm, libgbm, libGL, libpulseaudio, libxkbcommon, libxslt,
   mesa, nspr, nss, pango, flac, systemd, wayland, libx11, libxcb,
@@ -33,9 +33,18 @@ in stdenv.mkDerivation (finalAttrs: {
     # Published bundles must use /bin/sh, but normalize older bundles too so
     # an interpreter from the producer's Nix store can never leak through.
     sed -i '1c #!/bin/sh' $out/bin/umbra-gwd
-    wrapProgram $out/lib/umbra-gwd/electron-runtime/electron \
-      --set CHROME_DEVEL_SANDBOX /run/wrappers/bin/__chromium-suid-sandbox \
-      --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath finalAttrs.buildInputs}"
+    if [ -x "$out/lib/umbra-gwd/electron-runtime/electron" ]; then
+      wrapProgram $out/lib/umbra-gwd/electron-runtime/electron \
+        --set CHROME_DEVEL_SANDBOX /run/wrappers/bin/__chromium-suid-sandbox \
+        --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath finalAttrs.buildInputs}"
+    else
+      # Some published archives contain the app but omit bundled Electron.
+      rm -f "$out/bin/umbra-gwd"
+      makeWrapper ${electron}/bin/electron "$out/bin/umbra-gwd" \
+        --add-flags "$out/lib/umbra-gwd" \
+        --set CHROME_DEVEL_SANDBOX /run/wrappers/bin/__chromium-suid-sandbox \
+        --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath finalAttrs.buildInputs}"
+    fi
     runHook postInstall
   '';
   meta = {
