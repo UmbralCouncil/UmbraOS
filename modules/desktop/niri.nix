@@ -39,7 +39,6 @@
     nautilus
     polkit_gnome
     swaybg
-    swaylock-effects
     waybar
     wl-clipboard
     wofi

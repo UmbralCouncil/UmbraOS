@@ -15,6 +15,7 @@ in
   home.packages = with pkgs; [ adwaita-icon-theme papirus-icon-theme ];
 
   home.sessionVariables.TERMINAL = "${pibble}/bin/pibble";
+  home.sessionVariables.BROWSER = "${pkgs.librewolf}/bin/librewolf";
   # Tell Chromium/Electron and Qt programs a screen reader is present even
   # when they start before Linda does, so they expose their accessibility
   # trees. Linda upstream recommends both variables for the whole session.
@@ -121,7 +122,6 @@ in
           Mod+Shift+Q hotkey-overlay-title="Open accessible terminal" { spawn "${pkgs.gnome-terminal}/bin/gnome-terminal"; }
           Mod+E hotkey-overlay-title="Open Files" { spawn "${pkgs.nautilus}/bin/nautilus"; }
           Mod+R hotkey-overlay-title="Search Applications" { spawn "${pkgs.wofi}/bin/wofi" "--show" "drun"; }
-          Mod+L allow-when-locked=true hotkey-overlay-title="Lock Session" { spawn "${pkgs.swaylock-effects}/bin/swaylock"; }
           // Linda's launcher execs Python on linda.py, so match its cmdline,
           // not a "linda" process name. The [l] keeps pgrep/pkill from
           // matching this shell's own command line, which contains the path.
@@ -229,30 +229,6 @@ in
       gtk-application-prefer-dark-theme=true
     '';
 
-    "swaylock/config".text = ''
-      daemonize
-      screenshots
-      clock
-      indicator
-      indicator-radius=108
-      indicator-thickness=7
-      effect-blur=10x5
-      effect-vignette=0.35:0.35
-      image=${wallpaper}
-      scaling=fill
-      font=Noto Sans
-      font-size=22
-      text-color=f2f4ffff
-      inside-color=070b20cc
-      ring-color=9d7cffdd
-      key-hl-color=50b7f5ff
-      line-color=00000000
-      separator-color=00000000
-      inside-ver-color=11183bdd
-      ring-ver-color=50b7f5ff
-      inside-wrong-color=2a0d24dd
-      ring-wrong-color=ff6b8aff
-    '';
 
     "waybar/config.jsonc".text = lib.mkForce (builtins.toJSON {
       layer = "top";

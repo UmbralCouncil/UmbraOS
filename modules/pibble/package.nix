@@ -24,6 +24,23 @@ in stdenv.mkDerivation (finalAttrs: {
     # Rewrap its actual executable against this package's dependencies.
     cp bin/.pibble-wrapped $out/bin/pibble
     chmod +x $out/bin/pibble
+    # The release tarball ships only bin/, so desktop launchers (wofi
+    # drun, etc.) cannot find Pibble without an entry. Install the
+    # upstream desktop file and icon ( vendored under assets/).
+    mkdir -p $out/share/applications $out/share/icons/hicolor/512x512/apps
+    cat > $out/share/applications/org.pibble.Pibble.desktop <<'DESKTOP'
+    [Desktop Entry]
+    Type=Application
+    Name=Pibble
+    Comment=Accessibility-first terminal emulator
+    Exec=pibble
+    Icon=org.pibble.Pibble
+    Terminal=false
+    StartupWMClass=org.pibble.Pibble
+    Keywords=terminal;shell;console;
+    Categories=System;TerminalEmulator;
+    DESKTOP
+    install -Dm644 ${../../assets/pibble.png} $out/share/icons/hicolor/512x512/apps/org.pibble.Pibble.png
     runHook postInstall
   '';
   postFixup = ''
