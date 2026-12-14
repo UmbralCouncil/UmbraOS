@@ -14,9 +14,8 @@ for arg in "$@"; do
 		--all-distros-pibble|--all-distro-pibble) ALL_DISTROS_PIBBLE=1 ;;
 		-h|--help)
 			print "usage: ship.zsh [--x86_64-only] [--all-distros-pibble]"
-			print "  --all-distros-pibble  also build Pibble for every distro/arch"
-			print "                        (Linux distros plus Windows/macOS x amd64+arm64)"
-			print "                        and publish them as GitHub release assets"
+			print "  --all-distros-pibble  also build Pibble for Linux distro packages"
+			print "                        (Debian, Fedora, Arch; x86_64 and aarch64)"
 			exit 0
 			;;
 		*) print -u2 "Unknown option: $arg"; exit 2 ;;
@@ -304,10 +303,6 @@ ship_app() {
 		if [[ "$ALL_DISTROS_PIBBLE" == 1 ]]; then
 			(cd "$repo" && ./packaging/build-all.sh debian-amd64 fedora-amd64 arch-amd64) || return 1
 			if [[ "$X86_ONLY" == 0 ]]; then (cd "$repo" && ./packaging/build-all.sh debian-arm64 fedora-arm64 arch-arm64) || return 1; fi
-			# Portable targets require an appropriate Rust linker/toolchain on the
-			# release host (or a preconfigured cross-compilation environment).
-			(cd "$repo" && ./packaging/build-all.sh windows-x86_64 macos-x86_64) || return 1
-			if [[ "$X86_ONLY" == 0 ]]; then (cd "$repo" && ./packaging/build-all.sh windows-aarch64 macos-aarch64) || return 1; fi
 		fi
 	else
 		(cd "$repo" && nix build .#packages.x86_64-linux.default) || return 1
@@ -324,12 +319,6 @@ ship_app() {
 			assets+=("$asset_dir/pibble-aarch64-linux.tar.zst")
 		fi
 		if [[ "$ALL_DISTROS_PIBBLE" == 1 ]]; then
-			for portable in windows-x86_64 windows-aarch64 macos-x86_64 macos-aarch64; do
-				local portable_file="$repo/dist/portable/$portable/pibble"
-				[[ "$portable" == windows-* ]] && portable_file+=".exe"
-				[[ -f "$portable_file" ]] || { print -u2 "Pibble $portable artifact missing"; return 1; }
-				assets+=("$portable_file")
-			done
 			local -a deb_x86=( "$repo"/dist/debian/pibble_${version}_amd64.deb(N) )
 			local -a rpm_x86=( "$repo"/dist/fedora/pibble-${version}-*.x86_64.rpm(N) )
 			local -a pkg_x86=( "$repo"/dist/arch/pibble-${version}-*-x86_64.pkg.tar.*(N) )
