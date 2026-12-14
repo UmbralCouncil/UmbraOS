@@ -227,6 +227,10 @@ has_releasable_changes() {
 		changed_path="${line[4,-1]}"
 		changed_path="${changed_path##* -> }"
 		mode=$(git -C "$repo" ls-files -s -- "$changed_path" 2>/dev/null | awk 'NR==1{print $1}')
+		if [[ -z "$mode" && -e "$repo/$changed_path/.git" ]]; then
+			print "$app: ignoring untracked nested Git repository $changed_path"
+			continue
+		fi
 		if [[ "$mode" == "160000" ]]; then
 			recorded=$(git -C "$repo" ls-files -s -- "$changed_path" | awk 'NR==1{print $2}')
 			head=$(git -C "$repo/$changed_path" rev-parse HEAD 2>/dev/null)
@@ -242,6 +246,35 @@ has_releasable_changes() {
 		return 0
 	done <<< "$dirty"
 	return 1
+}
+
+# Stage ordinary tracked changes and untracked files, but never absorb a
+# nested Git checkout as an embedded repository in the parent project.
+stage_release_changes() {
+	python3 - "$1" <<'PY'
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+repo = Path(sys.argv[1])
+def git(*args):
+    return subprocess.run(["git", "-C", str(repo), *args], check=True)
+
+git("add", "-u")
+untracked = subprocess.check_output([
+    "git", "-C", str(repo), "ls-files", "--others", "--exclude-standard",
+    "--directory", "-z",
+])
+for raw_path in untracked.split(b"\0"):
+    if not raw_path:
+        continue
+    rel = os.fsdecode(raw_path).rstrip("/")
+    if (repo / rel / ".git").exists():
+        print(f"Skipping nested Git repository: {rel}")
+        continue
+    git("add", "-A", "--", rel)
+PY
 }
 
 ship_app() {
@@ -339,7 +372,8 @@ ship_app() {
 			assets+=("$asset_dir/$base_name-$arch.tar.zst")
 		done
 	fi
-	(cd "$repo" && git add -A && git commit -m "$message" && git push origin HEAD) || return 1
+	stage_release_changes "$repo" || return 1
+	(cd "$repo" && git commit -m "$message" && git push origin HEAD) || return 1
 	commit_hash=$(git -C "$repo" rev-parse HEAD) || return 1
 	tag="${tag_prefix}${version}"
 	(cd "$repo" && git tag -a "$tag" "$commit_hash" -m "Release $version" && git push origin "$tag") || return 1
