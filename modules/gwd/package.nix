@@ -7,8 +7,8 @@
 
 let
   release = {
-    x86_64-linux = { version = "0.4.2"; hash = "sha256-liFD7PoIfMAoMOtY6MKP0GFv/IhRHc5sN8BpAY4GSRU="; };
-    aarch64-linux = { version = "0.4.2"; hash = "sha256-rriiHhePLvn+vwWXKBEtI0xyN17F0BzVaiiBzxVFVts="; };
+    x86_64-linux = { version = "0.4.3"; hash = "sha256-XiZ9C3ut7wBMoZ4CCQTaAMdLgbYqYR/Fzs6+bjLuwv4="; };
+    aarch64-linux = { version = "0.4.3"; hash = "sha256-IwVcAxUxP4dpUylOEbK5t0KT/Z8Juq3xkk8c0dydBj4="; };
   }.${stdenv.hostPlatform.system};
 in stdenv.mkDerivation (finalAttrs: {
   pname = "umbra-gwd-bin";

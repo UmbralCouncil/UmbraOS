@@ -3,8 +3,8 @@
 
 let
   release = {
-    x86_64-linux = { version = "0.1.2"; hash = "sha256-95CqrTjEY/e9vlVbvHeOMJwXgUPoJZ7ZrTGDJ18Tjic="; };
-    aarch64-linux = { version = "0.1.2"; hash = "sha256-hzlNu2MogoaKK6IL0y3ukoAGfJW7qV2sbJ83NgjErjI="; };
+    x86_64-linux = { version = "0.1.3"; hash = "sha256-XBh4+Ewuf1I+T/HAtod4NkUllgodx/WOu1LicyCk2Ho="; };
+    aarch64-linux = { version = "0.1.3"; hash = "sha256-kWVLw/Dl/YCtpQY02PdRAQ7C4F4SkJa+BRvhz+FJsEc="; };
   }.${stdenv.hostPlatform.system};
 in stdenv.mkDerivation (finalAttrs: {
   pname = "pibble-bin";
