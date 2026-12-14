@@ -238,7 +238,7 @@ in
       margin-bottom = 8;
       margin-left = 10;
       margin-right = 10;
-      modules-left = [ "custom/umbra" "niri/workspaces" "wlr/taskbar" ];
+      modules-left = [ "custom/umbra" "wlr/taskbar" ];
       modules-center = [ "niri/window" ];
       modules-right = [ "pulseaudio" "network" "bluetooth" "battery" "clock" "tray" ];
 
@@ -250,12 +250,12 @@ in
       "niri/workspaces" = {
         format = "{icon}";
         format-icons = {
-          active = "";
+          active = "";
           default = "";
           urgent = "";
         };
         workspace-taskbar = {
-          enable = true;
+          enable = false;
           icon-size = 19;
         };
       };
@@ -361,12 +361,18 @@ in
 
       #workspaces button {
         min-width: 24px;
+        min-height: 24px;
         margin: 1px 2px;
         padding: 0 7px;
         color: @umbra-muted;
         border-radius: 8px;
         background: transparent;
         transition: all 160ms ease;
+      }
+
+      #workspaces button label {
+        font-family: "JetBrainsMono Nerd Font Mono";
+        font-size: 12px;
       }
 
       #workspaces button.active {
