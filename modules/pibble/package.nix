@@ -1,4 +1,5 @@
-{ lib, stdenv, fetchurl, autoPatchelfHook, wrapGAppsHook4, makeWrapper, zstd, tmux,
+{ lib, stdenv, fetchurl, autoPatchelfHook, makeWrapper, zstd, tmux, fontconfig, dialog,
+  vulkan-loader, libglvnd, wayland, libxkbcommon, libx11, libxcursor, libxi, libxrandr,
   gtk4, glib, pango, cairo, gdk-pixbuf, graphene, at-spi2-core }:
 
 let
@@ -14,7 +15,7 @@ in stdenv.mkDerivation (finalAttrs: {
     inherit (release) hash;
   };
   sourceRoot = ".";
-  nativeBuildInputs = [ autoPatchelfHook wrapGAppsHook4 makeWrapper zstd ];
+  nativeBuildInputs = [ autoPatchelfHook makeWrapper zstd ];
   buildInputs = [ gtk4 glib pango cairo gdk-pixbuf graphene at-spi2-core ];
   dontBuild = true;
   installPhase = ''
@@ -44,7 +45,9 @@ in stdenv.mkDerivation (finalAttrs: {
     runHook postInstall
   '';
   postFixup = ''
-    wrapProgram "$out/bin/pibble" --prefix PATH : ${tmux}/bin
+    wrapProgram "$out/bin/pibble" \
+      --prefix PATH : ${lib.makeBinPath [ tmux fontconfig dialog ]} \
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader libglvnd wayland libxkbcommon libx11 libxcursor libxi libxrandr ]}
   '';
   meta = {
     description = "Accessibility-first terminal emulator";
