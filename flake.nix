@@ -33,6 +33,18 @@
         /* We can set variables here and use them elsewhere. */
         /* Example: */
         /* myVar = "value"; */
+        # Umbra Settings (GUI) defaults. Keep in sync with the schema in
+        # UmbraSettings' backend.rs; modules consume these via `settings`.
+        desktop = {
+          colorScheme = "dark"; # dark | light
+          gaps = 8;
+          animations = "normal"; # slow | normal | fast
+          focusFollowsMouse = true;
+          touchpadTap = true;
+        };
+        accessibility.cursorSize = 24;
+        networking.firewall = true;
+        i18n.defaultLocale = "en_US.UTF-8";
       };
       # The graphical installer writes this file only into the target's private
       # flake copy. Normal source builds remain fully deterministic.
@@ -40,7 +52,16 @@
         if builtins.pathExists ./installer-settings.nix
         then import ./installer-settings.nix
         else { };
-      settings = inputs.nixpkgs.lib.recursiveUpdate baseSettings installSettings;
+      # Machine-local settings written by Umbra Settings (privileged backend
+      # via its scoped socket). The updater preserves this file across
+      # checkout updates like installer-settings.nix; it is gitignored and
+      # absent in normal source builds.
+      userSettings =
+        if builtins.pathExists ./modules/desktop/user-settings.nix
+        then import ./modules/desktop/user-settings.nix
+        else { };
+      settings = inputs.nixpkgs.lib.recursiveUpdate baseSettings
+        (inputs.nixpkgs.lib.recursiveUpdate installSettings userSettings);
       migrationAvailable =
         builtins.pathExists ./migration-settings.nix
         && builtins.pathExists ./migration-hardware.nix
@@ -92,6 +113,7 @@
       packages.${system} = {
         umbra-gwd = pkgs.callPackage ./modules/gwd/package.nix {};
         umbra-note = pkgs.callPackage ./modules/note/package.nix {};
+        umbra-settings = pkgs.callPackage ./modules/UmbraSettings/package.nix {};
         pibble = pkgs.callPackage ./modules/pibble/package.nix {};
         linda = inputs.linda.packages.${system}.default;
         # `nix build` at the repository root builds the primary distributable.

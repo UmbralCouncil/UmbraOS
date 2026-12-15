@@ -4,7 +4,7 @@
 
 let
   release = {
-    x86_64-linux = { version = "0.1.6"; hash = "sha256-xLGHZJ2H+WSMiUAY8ZaDC1OOWLgYBocb+rWQsE1II8M="; };
+    x86_64-linux = { version = "0.1.7"; hash = "sha256-pH+k9GkM4f5yBcNHyOuBp3gYOdfQalKbBuL/rMJw2H8="; };
     aarch64-linux = { version = "0.1.3"; hash = "sha256-kWVLw/Dl/YCtpQY02PdRAQ7C4F4SkJa+BRvhz+FJsEc="; };
   }.${stdenv.hostPlatform.system};
 in stdenv.mkDerivation (finalAttrs: {
