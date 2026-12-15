@@ -1,0 +1,21 @@
+[package]
+name = "umbra-settings"
+version = "0.0.1"
+description = "UmbraOS Settings — terminal UI backed by a privileged, schema-validated daemon"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[[bin]]
+name = "umbra-settings-backend"
+path = "backend.rs"
+
+[[bin]]
+name = "umbra-settings"
+path = "tui.rs"
+
+[[bin]]
+name = "umbra-settingsctl"
+path = "client.rs"
