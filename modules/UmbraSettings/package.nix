@@ -1,39 +1,34 @@
-# Umbra Settings — TUI (umbra-settings), privileged backend
-# (umbra-settings-backend) and CLI (umbra-settingsctl).
-#
-# Unlike Studio/Note/GWD/Pibble this is open-source Rust built from the
-# vendored sources next to this file (mirroring updater/ and installer/),
-# not a fetched release archive. The canonical development copy lives in
-# the UmbraSettings repository; keep the .rs/Cargo files here in sync.
-{ pkgs }:
-pkgs.rustPlatform.buildRustPackage {
-  pname = "umbra-settings";
-  version = "0.0.1";
-  # Exclude local cargo build artifacts if they ever appear in the checkout.
-  src = builtins.path {
-    path = ./.;
-    filter = name: type:
-      let base = baseNameOf name;
-      in base != "target" && base != "result" && !(type == "directory" && base == ".git");
+{ lib, stdenv, fetchurl, autoPatchelfHook, makeWrapper, zstd, releaseArchive ? null }:
+
+let
+  release = {
+    x86_64-linux = { version = "0.0.2"; hash = "sha256-8jFScOq2gMiCQ1KfsaHAMOuhh/+0H7znBuYx6JDfaFU="; };
+    aarch64-linux = { version = "0.0.1"; hash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="; };
+  }.${stdenv.hostPlatform.system};
+in stdenv.mkDerivation (finalAttrs: {
+  pname = "umbra-settings-bin";
+  inherit (release) version;
+  src = if releaseArchive != null then releaseArchive else fetchurl {
+    url = "https://github.com/UmbralCouncil/UmbraSettings/releases/download/v${finalAttrs.version}/umbra-settings-${stdenv.hostPlatform.system}.tar.zst";
+    inherit (release) hash;
   };
-  cargoLock.lockFile = ./Cargo.lock;
-  postPatch = ''
-    substituteInPlace backend.rs \
-      --replace-fail '@NIX@' '${pkgs.nix}/bin/nix' \
-      --replace-fail '@NIXOS_REBUILD@' '${pkgs.nixos-rebuild}/bin/nixos-rebuild'
+  sourceRoot = ".";
+  nativeBuildInputs = [ autoPatchelfHook makeWrapper zstd ];
+  # The bundle's binaries were linked against the producer's glibc; spell
+  # the target one in so autoPatchelf can repoint their RPATHs.
+  buildInputs = [ stdenv.cc.cc.lib ];
+  dontBuild = true;
+  installPhase = ''
+    runHook preInstall
+    mkdir -p $out
+    cp -R bin share $out/
+    runHook postInstall
   '';
-  postInstall = ''
-    mkdir -p "$out/share/applications"
-    cat > "$out/share/applications/umbra-settings.desktop" <<EOF
-    [Desktop Entry]
-    Type=Application
-    Name=UmbraOS Settings
-    Comment=Change UmbraOS system settings (terminal UI)
-    Exec=$out/bin/umbra-settings
-    Icon=preferences-system
-    Terminal=true
-    Categories=System;Settings;
-    StartupNotify=true
-    EOF
-  '';
-}
+  meta = {
+    description = "UmbraOS Settings — terminal UI backed by a privileged, schema-validated daemon";
+    license = lib.licenses.gpl3Plus;
+    mainProgram = "umbra-settings";
+    platforms = [ "x86_64-linux" "aarch64-linux" ];
+    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+  };
+})
