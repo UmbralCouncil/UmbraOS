@@ -7,16 +7,20 @@
 
 let
   release = {
-    x86_64-linux = { version = "0.4.3"; hash = "sha256-XiZ9C3ut7wBMoZ4CCQTaAMdLgbYqYR/Fzs6+bjLuwv4="; };
-    aarch64-linux = { version = "0.4.3"; hash = "sha256-IwVcAxUxP4dpUylOEbK5t0KT/Z8Juq3xkk8c0dydBj4="; };
+    x86_64-linux = { version = "0.4.4"; hash = "sha256-mVqvFmjoEpGLAqu1Bd0l3ZiN0sZQRPn8ixbVUgJmMnY="; };
+    aarch64-linux = { version = "0.4.4"; hash = "sha256-uVaNRdbEsHD4f7BadTO189InkeCsq6jJYHIbIQ7/OX0="; };
   }.${stdenv.hostPlatform.system};
 in stdenv.mkDerivation (finalAttrs: {
   pname = "umbra-gwd-bin";
   inherit (release) version;
-  src = if releaseArchive != null then releaseArchive else fetchurl {
+  # Published bundles contain the producer machine's store paths
+  # (RPATHs in the bundled Electron binaries); nix rejects fixed-output
+  # derivations referring to other store paths. autoPatchelfHook below
+  # rewrites those RPATHs anyway, so discard the producer references.
+  src = if releaseArchive != null then releaseArchive else (fetchurl {
     url = "https://github.com/UmbralCouncil/UmbraGWD/releases/download/v${finalAttrs.version}/umbra-gwd-${stdenv.hostPlatform.system}.tar.zst";
     inherit (release) hash;
-  };
+  }).overrideAttrs (_: { unsafeDiscardReferences = true; });
   sourceRoot = ".";
   nativeBuildInputs = [ autoPatchelfHook makeWrapper zstd ];
   buildInputs = [
