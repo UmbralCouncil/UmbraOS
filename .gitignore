@@ -19,6 +19,8 @@ umbra-source-*.tar.gz
 /installer/target/
 /updater/target/
 /modules/apps/user-installed.nix
+/installer-settings.nix
+/modules/desktop/user-settings.nix
 
 /modules/apps/user-installed.nix
 

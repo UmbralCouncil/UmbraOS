@@ -20,7 +20,7 @@ in stdenv.mkDerivation (finalAttrs: {
   src = if releaseArchive != null then releaseArchive else (fetchurl {
     url = "https://github.com/UmbralCouncil/UmbraGWD/releases/download/v${finalAttrs.version}/umbra-gwd-${stdenv.hostPlatform.system}.tar.zst";
     inherit (release) hash;
-  }).overrideAttrs (_: { unsafeDiscardReferences = true; });
+  }).overrideAttrs (_: { unsafeDiscardReferences.out = true; });
   sourceRoot = ".";
   nativeBuildInputs = [ autoPatchelfHook makeWrapper zstd ];
   buildInputs = [
