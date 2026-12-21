@@ -1,0 +1,17 @@
+# Workspace for UmbraOS's privileged Rust tools (installer + updater
+# backends and their shared core). The Nix derivations in installer/ and
+# updater/ build individual members (-p) from the filtered repo-root
+# source tree; see the `workspaceSrc` in each default.nix.
+[workspace]
+resolver = "2"
+members = [
+  "crates/umbra-backend-core",
+  "installer",
+  "updater",
+]
+
+# Workspace-wide release profile (member [profile] sections are ignored
+# in workspaces, so the installer's previous settings live here).
+[profile.release]
+lto = "thin"
+strip = true

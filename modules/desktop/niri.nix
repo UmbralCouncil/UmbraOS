@@ -29,13 +29,15 @@
 
   environment.systemPackages = with pkgs; [
     adwaita-icon-theme
-    gnome-terminal
     libnotify
     mako
     networkmanagerapplet
     niri
     pavucontrol
     pipewire.jack
+    # Single owner for Nautilus: software.nix no longer lists it in
+    # commonPackages (that put a second copy in the Home Manager profile
+    # on installed systems, and its isLive branch is never imported).
     nautilus
     polkit_gnome
     swaybg

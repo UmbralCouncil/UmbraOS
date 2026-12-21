@@ -1,0 +1,8 @@
+[package]
+name = "umbra-backend-core"
+version = "0.1.0"
+edition = "2021"
+description = "Shared primitives for UmbraOS privileged backends (proxy state, command running, logging)"
+license = "Unlicense"
+
+[dependencies]

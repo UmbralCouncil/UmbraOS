@@ -21,8 +21,12 @@
     fsType = "vfat";
   };
 
+  # Persistence (stage 2, after `bs` live-switches into this config):
+  # the stick's ext4 root holds the store, both boot entries, /etc/umbra,
+  # and the live user's home. Nothing may auto-delete from it.
   boot = {
     growPartition = true;
+    tmp.cleanOnBoot = false;
     initrd.availableKernelModules = [
       "ehci_pci"
       "xhci_pci"
@@ -40,4 +44,7 @@
       efi.efiSysMountPoint = "/boot";
     };
   };
+
+  nix.gc.automatic = false;
+  systemd.timers.systemd-tmpfiles-clean.enable = false;
 }

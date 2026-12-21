@@ -1,16 +1,41 @@
 { pkgs }:
 let
-  runtimePath = pkgs.lib.makeBinPath [
+  lib = pkgs.lib;
+  runtimePath = lib.makeBinPath [
     pkgs.bash pkgs.coreutils pkgs.curl pkgs.dosfstools pkgs.gawk pkgs.gnugrep pkgs.gnused
     pkgs.git pkgs.jq pkgs.niri pkgs.nix pkgs.nixos-install-tools pkgs.networkmanager pkgs.parted
     pkgs.systemd pkgs.util-linux pkgs.btrfs-progs
   ];
+
+  # The installer is a member of the repo-root Cargo workspace (shared
+  # umbra-backend-core crate) with one root Cargo.lock. Build only this
+  # member (-p below) from a filtered workspace source tree. Keep in
+  # sync with the identical filter in updater/default.nix.
+  workspaceSrc = lib.cleanSourceWith {
+    src = ../.;
+    filter = path: _type:
+      let
+        rel = lib.removePrefix (toString ../. + "/") (toString path);
+        excluded = lib.any (p: rel == p || lib.hasPrefix (p + "/") rel) [
+          "installer/target"
+          "updater/target"
+          "crates/umbra-backend-core/target"
+        ];
+      in toString path == toString ../.
+        || ((rel == "Cargo.toml" || rel == "Cargo.lock"
+          || rel == "installer" || lib.hasPrefix "installer/" rel
+          || rel == "updater" || lib.hasPrefix "updater/" rel
+          || rel == "crates" || lib.hasPrefix "crates/" rel)
+          && !excluded);
+  };
 in
 pkgs.rustPlatform.buildRustPackage {
   pname = "umbra-installer";
   version = "0.1.0";
-  src = ./.;
-  cargoLock.lockFile = ./Cargo.lock;
+  src = workspaceSrc;
+  cargoLock.lockFile = ../Cargo.lock;
+  cargoBuildFlags = [ "-p" "umbra-installer-ui" ];
+  cargoTestFlags = [ "-p" "umbra-installer-ui" "-p" "umbra-backend-core" ];
 
   nativeBuildInputs = [ pkgs.makeWrapper pkgs.pkg-config ];
   buildInputs = [
@@ -23,16 +48,22 @@ pkgs.rustPlatform.buildRustPackage {
     pkgs.libxrandr
   ];
 
+  # The backend is a Cargo bin (backend/main.rs over backend/lib.rs);
+  # only its baked-in tool paths are patched in, as with the updater.
+  postPatch = ''
+    substituteInPlace installer/backend/config.rs \
+      --replace-fail '@PATH@' '${runtimePath}' \
+      --replace-fail '@NIX@' '${pkgs.nix}/bin/nix' \
+      --replace-fail '@MKPASSWD@' '${pkgs.mkpasswd}/bin/mkpasswd' \
+      --replace-fail '@NIRI@' '${pkgs.niri}/bin/niri'
+    substituteInPlace installer/backend/install.rs \
+      --replace-fail '@SYSTEM@' '${pkgs.stdenv.hostPlatform.system}'
+  '';
+
   postInstall = ''
     mkdir -p "$out/libexec/umbra-installer" "$out/share/applications" \
       "$out/share/icons/hicolor/256x256/apps"
-    substitute ${./backend.rs} backend-generated.rs \
-      --replace-fail @PATH@ '${runtimePath}' \
-      --replace-fail @SYSTEM@ '${pkgs.stdenv.hostPlatform.system}' \
-      --replace-fail @NIX@ '${pkgs.nix}/bin/nix' \
-      --replace-fail @MKPASSWD@ '${pkgs.mkpasswd}/bin/mkpasswd' \
-      --replace-fail @NIRI@ '${pkgs.niri}/bin/niri'
-    rustc --edition=2021 -O backend-generated.rs -o "$out/libexec/umbra-installer/backend"
+    install -Dm755 "$out/bin/umbra-installer-backend" "$out/libexec/umbra-installer/backend"
     wrapProgram "$out/bin/umbra-installer-ui" \
       --prefix LD_LIBRARY_PATH : /run/opengl-driver/lib:${pkgs.lib.makeLibraryPath [
         pkgs.libglvnd

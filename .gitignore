@@ -25,3 +25,8 @@ umbra-source-*.tar.gz
 /modules/apps/user-installed.nix
 
 /modules/apps/user-installed.nix
+
+# Written only by the privileged Umbra Settings backend on installed systems.
+/modules/desktop/user-settings.nix
+/installer-settings.nix
+/target/

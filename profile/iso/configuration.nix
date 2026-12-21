@@ -62,6 +62,11 @@ in
   # account an unrestricted root shell. Its sole passwordless privilege is the
   # installer backend, whose command modes, socket, token, and target validation
   # are enforced internally.
+  # Linda's braille displays run through BRLTTY's BrlAPI, which requires
+  # membership of the brlapi group on the live account too; the installed
+  # account joins it in compose.nix.
+  users.users.nixos.extraGroups = [ "brlapi" ];
+
   security.sudo.wheelNeedsPassword = lib.mkForce true;
   security.sudo.extraRules = [
     {
@@ -136,5 +141,6 @@ in
   # from every label the installer writes to target disks.
   isoImage.volumeID = lib.mkForce "UMBRALIVE";
   isoImage.edition = "umbra";
-  isoImage.appendToMenuLabel = " UmbraOS Live";
+  # No appendToMenuLabel: the menu entry already reads
+  # "UmbraOS <label>" via system.nixos.distroName (modules/iso).
 }

@@ -13,13 +13,15 @@
       releaseArchive = config.umbra.note.releaseArchive;
     };
     umbraGwd = pkgs.callPackage ../gwd/package.nix {};
+    umbraSettings = pkgs.callPackage ../UmbraSettings/package.nix {};
     pibble = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pibble;
+    # Nautilus is owned by desktop/niri.nix (system-wide on both live and
+    # installed); listing it here duplicated it into the HM profile.
     commonPackages = with pkgs; [
       # Use the prefix 'unstable.' for unstable packages
       librewolf
-      nautilus
     ];
-    installedPackages = [ umbraStudio umbraNote umbraGwd pkgs.gnome-terminal pibble ] ++ commonPackages;
+    installedPackages = [ umbraStudio umbraNote umbraGwd umbraSettings pibble ] ++ commonPackages;
 in {
   options.umbra.studio.releaseArchive = lib.mkOption {
     type = lib.types.nullOr lib.types.path;

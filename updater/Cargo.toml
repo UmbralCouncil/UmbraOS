@@ -7,10 +7,18 @@ edition = "2021"
 eframe = { version = "0.32", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+umbra-backend-core = { path = "../crates/umbra-backend-core" }
+
+# Privileged backend: library (backend/lib.rs + domain modules) plus a
+# thin binary wrapper, so the transaction/update logic is unit-testable
+# without root or a real checkout.
+[lib]
+name = "umbra_updater_backend"
+path = "backend/lib.rs"
 
 [[bin]]
 name = "umbra-update-backend"
-path = "backend.rs"
+path = "backend/main.rs"
 
 [[bin]]
 name = "umbra-update"

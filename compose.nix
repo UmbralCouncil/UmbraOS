@@ -4,8 +4,14 @@
   imports = [
     ./modules/branding.nix
     ./modules/desktop/rice.nix
+    ./modules/desktop/settings.nix
     ./modules/update.nix
   ] ++ lib.optional (!isLive) {
+    # Installed-system hardening baseline (derived from pwnbox; see
+    # modules/hardening.nix for what was ported and what was deliberately
+    # not). Live ISO and lab guests do not import it.
+    imports = [ ./modules/hardening.nix ];
+
     # Keep locally created accounts and password changes across rebuilds.
     # Home Manager still activates declaratively for the configured account.
     users.mutableUsers = true;
@@ -107,7 +113,8 @@
   boot.supportedFilesystems.zfs = lib.mkForce false;
 
   /* Network */
-  networking.firewall.enable = true;
+  networking.firewall.enable = settings.networking.firewall or true;
+  i18n.defaultLocale = settings.i18n.defaultLocale or "en_US.UTF-8";
   networking.networkmanager.enable = true;
   # services.openssh.enable = true;
 

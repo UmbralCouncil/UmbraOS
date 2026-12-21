@@ -1,0 +1,9 @@
+pub(crate) const RUNTIME_PATH: &str = "@PATH@";
+pub(crate) const NIX_BIN: &str = "@NIX@";
+pub(crate) const MKPASSWD_BIN: &str = "@MKPASSWD@";
+pub(crate) const NIRI_BIN: &str = "@NIRI@";
+pub(crate) const LOG_PATH: &str = "/run/umbra-installer/install.log";
+pub(crate) const BACKEND_SOCKET: &str = "/run/umbra-installer/backend.sock";
+pub(crate) const BACKEND_PID: &str = "/run/umbra-installer/backend.pid";
+pub(crate) const UMBRA_REPOSITORY: &str = "https://github.com/UmbralCouncil/UmbraOS.git";
+pub(crate) const KEYBOARD_LAYOUTS: [&str; 12] = ["us", "gb", "de", "fr", "es", "it", "br", "pl", "se", "no", "dk", "fi"];

@@ -10,6 +10,18 @@ let
     if builtins.elem requestedKeyboardLayout allowedKeyboardLayouts
     then requestedKeyboardLayout
     else throw "Unsupported UmbraOS keyboard layout: ${requestedKeyboardLayout}";
+  # Umbra Settings values (flake `settings`, written to user-settings.nix).
+  safeSettings = if settings == null then { } else settings;
+  desktop = safeSettings.desktop or { };
+  colorScheme = desktop.colorScheme or "dark";
+  isLight = colorScheme == "light";
+  gtkThemeName = if isLight then "Adwaita" else "Adwaita-dark";
+  cursorSize = (safeSettings.accessibility or { }).cursorSize or 24;
+  animationSlowdown = {
+    slow = "1.5";
+    normal = "0.9";
+    fast = "0.5";
+  }.${desktop.animations or "normal"} or "0.9";
 in
 {
   home.packages = with pkgs; [ adwaita-icon-theme papirus-icon-theme ];
@@ -28,7 +40,7 @@ in
     x11.enable = true;
     package = pkgs.adwaita-icon-theme;
     name = "Adwaita";
-    size = 24;
+    size = cursorSize;
   };
 
   xdg.userDirs = {
@@ -47,30 +59,32 @@ in
       spawn-at-startup "${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1"
 
       environment {
-          GTK_THEME "Adwaita:dark"
+          GTK_THEME "${if isLight then "Adwaita" else "Adwaita:dark"}"
           TERMINAL "${pibble}/bin/pibble"
           XCURSOR_THEME "Adwaita"
-          XCURSOR_SIZE "24"
+          XCURSOR_SIZE "${toString cursorSize}"
           ACCESSIBILITY_ENABLED "1"
           QT_LINUX_ACCESSIBILITY_ALWAYS_ON "1"
       }
 
       cursor {
           xcursor-theme "Adwaita"
-          xcursor-size 24
+          xcursor-size ${toString cursorSize}
       }
 
       input {
           keyboard {
               xkb { layout "${keyboardLayout}"; }
           }
+          ${lib.optionalString (desktop.touchpadTap or true) ''
           touchpad {
               tap
           }
+          ''}
           mouse {
               accel-speed 0.0
           }
-          focus-follows-mouse max-scroll-amount="0%"
+          ${lib.optionalString (desktop.focusFollowsMouse or true) ''focus-follows-mouse max-scroll-amount="0%"''}
           workspace-auto-back-and-forth
       }
 
@@ -79,7 +93,7 @@ in
       include "live.kdl"
 
       layout {
-          gaps 8
+          gaps ${toString (desktop.gaps or 8)}
           center-focused-column "on-overflow"
           always-center-single-column
           default-column-width { proportion 0.5; }
@@ -114,12 +128,12 @@ in
           clip-to-geometry true
       }
 
-      animations { slowdown 0.9; }
+      animations { slowdown ${animationSlowdown}; }
 
       binds {
           Mod+Shift+Slash { show-hotkey-overlay; }
           Mod+Q hotkey-overlay-title="Open Pibble" { spawn "${pibble}/bin/pibble"; }
-          Mod+Shift+Q hotkey-overlay-title="Open accessible terminal" { spawn "${pkgs.gnome-terminal}/bin/gnome-terminal"; }
+          Mod+Shift+Q hotkey-overlay-title="Open accessible terminal" { spawn "${pibble}/bin/pibble"; }
           Mod+E hotkey-overlay-title="Open Files" { spawn "${pkgs.nautilus}/bin/nautilus"; }
           Mod+R hotkey-overlay-title="Search Applications" { spawn "${pkgs.wofi}/bin/wofi" "--show" "drun"; }
           // Linda's launcher execs Python on linda.py, so match its cmdline,
@@ -213,20 +227,20 @@ in
 
     "gtk-3.0/settings.ini".text = ''
       [Settings]
-      gtk-theme-name=Adwaita-dark
+      gtk-theme-name=${gtkThemeName}
       gtk-icon-theme-name=Papirus-Dark
       gtk-cursor-theme-name=Adwaita
-      gtk-cursor-theme-size=24
-      gtk-application-prefer-dark-theme=true
+      gtk-cursor-theme-size=${toString cursorSize}
+      gtk-application-prefer-dark-theme=${if isLight then "false" else "true"}
     '';
 
     "gtk-4.0/settings.ini".text = ''
       [Settings]
-      gtk-theme-name=Adwaita-dark
+      gtk-theme-name=${gtkThemeName}
       gtk-icon-theme-name=Papirus-Dark
       gtk-cursor-theme-name=Adwaita
-      gtk-cursor-theme-size=24
-      gtk-application-prefer-dark-theme=true
+      gtk-cursor-theme-size=${toString cursorSize}
+      gtk-application-prefer-dark-theme=${if isLight then "false" else "true"}
     '';
 
 
@@ -287,7 +301,9 @@ in
         format-ethernet = "󰈀  wired";
         format-disconnected = "󰖪  offline";
         tooltip-format = "{ifname}: {ipaddr}/{cidr}";
-        on-click = "${pkgs.gnome-terminal}/bin/gnome-terminal -- ${pkgs.networkmanager}/bin/nmtui";
+        # Pibble treats its first argument as the program to run in the new
+        # terminal window (unlike gnome-terminal's `--` separator).
+        on-click = "${pibble}/bin/pibble ${pkgs.networkmanager}/bin/nmtui";
       };
       bluetooth = {
         format = "  {status}";

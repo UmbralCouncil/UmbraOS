@@ -39,10 +39,13 @@ stdenv.mkDerivation (finalAttrs: {
   pname = "umbra-studio-bin";
   inherit (release) version;
 
-  src = if releaseArchive != null then releaseArchive else fetchurl {
+  # Same producer-RPATH fixed-output issue as modules/gwd/package.nix:
+  # the published bundle embeds the building machine's store paths,
+  # which autoPatchelfHook rewrites during install. Discard them here.
+  src = if releaseArchive != null then releaseArchive else (fetchurl {
     url = "https://github.com/UmbralCouncil/UmbraOS/releases/download/studio-v${finalAttrs.version}/umbra-studio-${stdenv.hostPlatform.system}.tar.zst";
     inherit (release) hash;
-  };
+  }).overrideAttrs (_: { unsafeDiscardReferences = true; });
 
   sourceRoot = ".";
   nativeBuildInputs = [ autoPatchelfHook makeWrapper zstd ];

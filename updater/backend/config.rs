@@ -1,0 +1,19 @@
+pub(crate) const REPOSITORY: &str = "/etc/umbra";
+pub(crate) const REMOTE_URL: &str = "https://github.com/UmbralCouncil/UmbraOS.git";
+pub(crate) const BRANCH: &str = "main";
+pub(crate) const SOCKET: &str = "/run/umbra-update/backend.sock";
+pub(crate) const STATUS_PATH: &str = "/var/lib/umbra-update/status.json";
+pub(crate) const LOG_PATH: &str = "/var/log/umbra-update.log";
+pub(crate) const GIT: &str = "@GIT@";
+pub(crate) const NIXOS_REBUILD: &str = "@NIXOS_REBUILD@";
+pub(crate) const HARDWARE_FILE: &str = "/etc/umbra/profile/default/hardware.nix";
+pub(crate) const SETTINGS_FILE: &str = "/etc/umbra/installer-settings.nix";
+pub(crate) const USER_APPS_FILE: &str = "/etc/umbra/modules/apps/user-installed.nix";
+pub(crate) const USER_SETTINGS_FILE: &str = "/etc/umbra/modules/desktop/user-settings.nix";
+pub(crate) const TRANSACTION_DIR: &str = "/var/lib/umbra-update/checkout-transaction";
+pub(crate) const TRANSACTION_MANIFEST: &str = "/var/lib/umbra-update/checkout-transaction/manifest.json";
+pub(crate) const HARDWARE_BACKUP: &str = "/var/lib/umbra-update/checkout-transaction/hardware.nix";
+pub(crate) const SETTINGS_BACKUP: &str = "/var/lib/umbra-update/checkout-transaction/installer-settings.nix";
+pub(crate) const USER_APPS_BACKUP: &str = "/var/lib/umbra-update/checkout-transaction/user-installed.nix";
+pub(crate) const USER_SETTINGS_BACKUP: &str =
+    "/var/lib/umbra-update/checkout-transaction/user-settings.nix";

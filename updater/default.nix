@@ -1,16 +1,42 @@
 { pkgs }:
+let
+  lib = pkgs.lib;
+
+  # Workspace member build, as in installer/default.nix (keep the filter
+  # in sync): repo-root Cargo workspace, one root Cargo.lock, build only
+  # this member from the filtered workspace source tree.
+  workspaceSrc = lib.cleanSourceWith {
+    src = ../.;
+    filter = path: _type:
+      let
+        rel = lib.removePrefix (toString ../. + "/") (toString path);
+        excluded = lib.any (p: rel == p || lib.hasPrefix (p + "/") rel) [
+          "installer/target"
+          "updater/target"
+          "crates/umbra-backend-core/target"
+        ];
+      in toString path == toString ../.
+        || ((rel == "Cargo.toml" || rel == "Cargo.lock"
+          || rel == "installer" || lib.hasPrefix "installer/" rel
+          || rel == "updater" || lib.hasPrefix "updater/" rel
+          || rel == "crates" || lib.hasPrefix "crates/" rel)
+          && !excluded);
+  };
+in
 pkgs.rustPlatform.buildRustPackage {
   pname = "umbra-updater";
   version = "0.1.0";
-  src = ./.;
-  cargoLock.lockFile = ./Cargo.lock;
+  src = workspaceSrc;
+  cargoLock.lockFile = ../Cargo.lock;
+  cargoBuildFlags = [ "-p" "umbra-updater" ];
+  cargoTestFlags = [ "-p" "umbra-updater" "-p" "umbra-backend-core" ];
   nativeBuildInputs = [ pkgs.makeWrapper pkgs.pkg-config ];
   buildInputs = [
     pkgs.libglvnd pkgs.libxkbcommon pkgs.wayland pkgs.libx11
     pkgs.libxcursor pkgs.libxi pkgs.libxrandr
   ];
   postPatch = ''
-    substituteInPlace backend.rs \
+    substituteInPlace updater/backend/config.rs \
       --replace-fail '@GIT@' '${pkgs.git}/bin/git' \
       --replace-fail '@NIXOS_REBUILD@' '${pkgs.nixos-rebuild}/bin/nixos-rebuild'
   '';

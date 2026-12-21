@@ -2,6 +2,7 @@
 
 X86_ONLY=0
 ALL_DISTROS_PIBBLE=0
+BUILD_ISO=0
 prompt_commit() {
 	local answer
 	read -r "answer?Commit message for $1: "
@@ -12,10 +13,18 @@ for arg in "$@"; do
 	case "$arg" in
 		--x86_64-only|--x86_64) X86_ONLY=1 ;;
 		--all-distros-pibble|--all-distro-pibble) ALL_DISTROS_PIBBLE=1 ;;
+		--iso) BUILD_ISO=1 ;;
 		-h|--help)
-			print "usage: ship.zsh [--x86_64-only] [--all-distros-pibble]"
+			print "usage: ship.zsh [--x86_64-only] [--all-distros-pibble] [--iso]"
 			print "  --all-distros-pibble  also build Pibble for Linux distro packages"
 			print "                        (Debian, Fedora, Arch; x86_64 and aarch64)"
+			print "  --iso                 after releasing/pinning, build the UmbraOS ISO(s)"
+			print "                        and upload them (with .sha256) to SourceForge, like"
+			print "                        tools/beefcake (x86_64 only with --x86_64-only;"
+			print "                        honours UMBRA_OS_SERIES, SOURCEFORGE_USER,"
+			print "                        SOURCEFORGE_PROJECT, SOURCEFORGE_FOLDER,"
+			print "                        SOURCEFORGE_UPLOAD_ATTEMPTS (default 5),"
+			print "                        SOURCEFORGE_UPLOAD_RETRY_DELAY, seconds (default 30))"
 			exit 0
 			;;
 		*) print -u2 "Unknown option: $arg"; exit 2 ;;
@@ -26,8 +35,8 @@ pin_in_umbra() {
 	# ADDITIONAL PIN STEP, pins the latest app releases in UmbraOS.
 	local os_dir="$HOME/Projects/UmbraProject/UmbraOS"
 	local helper="$os_dir/tools/beefcake-support.py"
-	local studio_version note_version gwd_version pibble_version
-	local studio_x86 studio_arm note_x86 note_arm gwd_x86 gwd_arm pibble_x86 pibble_arm
+	local studio_version note_version gwd_version pibble_version settings_version
+	local studio_x86 studio_arm note_x86 note_arm gwd_x86 gwd_arm pibble_x86 pibble_arm settings_x86 settings_arm
 
 	[[ -f "$helper" ]] || { print -u2 "UmbraOS Beefcake helper not found: $helper"; return 1; }
 	command -v nix >/dev/null || { print -u2 "pin_in_umbra requires nix"; return 1; }
@@ -68,10 +77,12 @@ else:
 	note_version=$(latest_version UmbralCouncil/UmbraNote v) || return 1
 	gwd_version=$(latest_version UmbralCouncil/UmbraGWD v) || return 1
 	pibble_version=$(latest_version UmbralCouncil/pibble v) || return 1
+	settings_version=$(latest_version UmbralCouncil/UmbraSettings v) || return 1
 	print "UmbraStudio $studio_version"
 	print "UmbraNote $note_version"
 	print "UmbraGWD $gwd_version"
 	print "Pibble $pibble_version"
+	print "UmbraSettings $settings_version"
 
 	print "Prefetching release archives and calculating hashes..."
 	studio_x86=$(release_hash \
@@ -82,6 +93,8 @@ else:
 		"https://github.com/UmbralCouncil/UmbraGWD/releases/download/v${gwd_version}/umbra-gwd-x86_64-linux.tar.zst") || return 1
 	pibble_x86=$(release_hash \
 		"https://github.com/UmbralCouncil/pibble/releases/download/v${pibble_version}/pibble-x86_64-linux.tar.zst") || return 1
+	settings_x86=$(release_hash \
+		"https://github.com/UmbralCouncil/UmbraSettings/releases/download/v${settings_version}/umbra-settings-x86_64-linux.tar.zst") || return 1
 	if [[ "$X86_ONLY" == 0 ]]; then
 		studio_arm=$(release_hash \
 			"https://github.com/UmbralCouncil/UmbraOS/releases/download/studio-v${studio_version}/umbra-studio-aarch64-linux.tar.zst") || return 1
@@ -91,27 +104,32 @@ else:
 			"https://github.com/UmbralCouncil/UmbraGWD/releases/download/v${gwd_version}/umbra-gwd-aarch64-linux.tar.zst") || return 1
 		pibble_arm=$(release_hash \
 			"https://github.com/UmbralCouncil/pibble/releases/download/v${pibble_version}/pibble-aarch64-linux.tar.zst") || return 1
+		settings_arm=$(release_hash \
+			"https://github.com/UmbralCouncil/UmbraSettings/releases/download/v${settings_version}/umbra-settings-aarch64-linux.tar.zst") || return 1
 	fi
 
 	local -a studio_pins=(x86_64-linux "$studio_x86")
 	local -a note_pins=(x86_64-linux "$note_x86")
 	local -a gwd_pins=(x86_64-linux "$gwd_x86")
 	local -a pibble_pins=(x86_64-linux "$pibble_x86")
+	local -a settings_pins=(x86_64-linux "$settings_x86")
 	if [[ "$X86_ONLY" == 0 ]]; then
 		studio_pins+=(aarch64-linux "$studio_arm")
 		note_pins+=(aarch64-linux "$note_arm")
 		gwd_pins+=(aarch64-linux "$gwd_arm")
 		pibble_pins+=(aarch64-linux "$pibble_arm")
+		settings_pins+=(aarch64-linux "$settings_arm")
 	fi
 	python3 "$helper" pin "$os_dir/modules/studio/package.nix" "$studio_version" "${studio_pins[@]}" || return 1
 	python3 "$helper" pin "$os_dir/modules/note/package.nix" "$note_version" "${note_pins[@]}" || return 1
 	python3 "$helper" pin "$os_dir/modules/gwd/package.nix" "$gwd_version" "${gwd_pins[@]}" || return 1
 	python3 "$helper" pin "$os_dir/modules/pibble/package.nix" "$pibble_version" "${pibble_pins[@]}" || return 1
+	python3 "$helper" pin "$os_dir/modules/UmbraSettings/package.nix" "$settings_version" "${settings_pins[@]}" || return 1
 
 	cd "$os_dir" || return 1
-	nix-instantiate --parse modules/studio/package.nix modules/note/package.nix modules/gwd/package.nix modules/pibble/package.nix >/dev/null || return 1
+	nix-instantiate --parse modules/studio/package.nix modules/note/package.nix modules/gwd/package.nix modules/pibble/package.nix modules/UmbraSettings/package.nix >/dev/null || return 1
 	nix flake lock >/dev/null || return 1
-	git add flake.nix flake.lock modules/studio/package.nix modules/note/package.nix modules/gwd/package.nix modules/pibble/package.nix || return 1
+	git add flake.nix flake.lock modules/studio/package.nix modules/note/package.nix modules/gwd/package.nix modules/pibble/package.nix modules/UmbraSettings/package.nix || return 1
 	if git diff --cached --quiet; then
 		print "UmbraOS app pins are already current; nothing to commit."
 		return 0
@@ -124,6 +142,133 @@ else:
 
 umbra() {
 	pin_in_umbra "$@"
+}
+
+# Build the UmbraOS ISO(s) from the (just-pinned) UmbraOS checkout and push
+# them to SourceForge, mirroring the ISO section of UmbraOS/tools/beefcake:
+# same `packages.<system>.iso` outputs, same `result-beefcake-release/` staging
+# names (`UmbraOS-<series>-<YYYYMMDD>[vN]-<system>.iso` + .sha256), and the same
+# rsync upload to frs.sourceforge.net. Beefcake's app publishing, pinning, VM
+# test, and Nix-daemon proxy drop-in are not repeated here: ship.zsh has
+# already released the apps and pinned them above.
+build_and_upload_iso() {
+	local os_dir="$HOME/Projects/UmbraProject/UmbraOS"
+	local release_dir="$os_dir/result-beefcake-release"
+	local os_series="${UMBRA_OS_SERIES:-26.11}"
+	local sf_user="${SOURCEFORGE_USER:-taptsecd}"
+	local sf_project="${SOURCEFORGE_PROJECT:-umbraos}"
+	local sf_folder="${SOURCEFORGE_FOLDER:-}"
+	local system candidate legacy_candidate collision=0 revision=1 revision_suffix=""
+	local date_stamp base_name iso_result iso_name published built_iso rc
+	local proxy="${https_proxy:-${http_proxy:-${HTTPS_PROXY:-${HTTP_PROXY:-}}}}"
+	local proxy_dir="" rsync_rsh=ssh remote_dir
+	local -a systems=(x86_64-linux)
+	local -a sourceforge_assets=()
+	local -a built_isos=()
+	local upload_attempt=1 upload_attempts="${SOURCEFORGE_UPLOAD_ATTEMPTS:-5}" retry_delay="${SOURCEFORGE_UPLOAD_RETRY_DELAY:-30}"
+	local -A published_isos=()
+	local -A iso_hashes=()
+	local -a nix_options=(--max-jobs "${UMBRA_BUILD_JOBS:-auto}" --cores "${UMBRA_BUILD_CORES:-0}" --option builders-use-substitutes true)
+
+	[[ "$X86_ONLY" == 0 ]] && systems+=(aarch64-linux)
+	[[ -n "${UMBRA_BUILDERS:-}" ]] && nix_options+=(--builders "$UMBRA_BUILDERS")
+
+	[[ "$os_series" =~ ^[0-9]+\.[0-9]+$ ]] || { print -u2 "unsafe UmbraOS series: $os_series"; return 1; }
+	[[ "$sf_user" =~ ^[A-Za-z0-9._-]+$ ]] || { print -u2 "unsafe SourceForge username"; return 1; }
+	[[ "$sf_project" =~ ^[A-Za-z0-9._/-]+$ && "$sf_project" != *".."* ]] || { print -u2 "unsafe SourceForge project path"; return 1; }
+	sf_folder="${sf_folder#/}"
+	sf_folder="${sf_folder%/}"
+	[[ -z "$sf_folder" || ( "$sf_folder" =~ ^[A-Za-z0-9._/-]+$ && "$sf_folder" != *".."* ) ]] || { print -u2 "unsafe SourceForge folder"; return 1; }
+
+	# SourceForge's FRS host drops connections pre-banner under rate
+	# limiting, frequently right after a long build. The upload below
+	# retries with exponential backoff (capped); rsync --partial
+	# --append-verify makes each retry resume instead of restarting.
+	[[ "$upload_attempts" == <-> && "$upload_attempts" -ge 1 ]] || upload_attempts=5
+	[[ "$retry_delay" == <-> && "$retry_delay" -ge 1 ]] || retry_delay=30
+
+	for system in nix rsync ssh sha256sum ln date python3; do
+		command -v "$system" >/dev/null || { print -u2 "build_and_upload_iso requires: $system"; return 1; }
+	done
+	[[ -d "$os_dir" ]] || { print -u2 "UmbraOS checkout not found: $os_dir"; return 1; }
+
+	# Same proxy handling as beefcake for the upload itself: inherit
+	# http(s)_proxy and tunnel SourceForge SSH through it with nc.
+	if [[ -n "$proxy" ]]; then
+		command -v nc >/dev/null || { print -u2 "nc is required for a proxied SourceForge upload"; return 1; }
+		proxy=$(python3 "$os_dir/tools/beefcake-support.py" proxy-endpoint "$proxy") || return 1
+		proxy_dir=$(mktemp -d) || return 1
+		print "#!/usr/bin/env bash" "exec ssh -o 'ProxyCommand=nc -X connect -x $proxy %h %p' \"\$@\"" > "$proxy_dir/ssh-via-proxy" || { rm -rf -- "$proxy_dir"; return 1; }
+		chmod 700 "$proxy_dir/ssh-via-proxy" || { rm -rf -- "$proxy_dir"; return 1; }
+		rsync_rsh="$proxy_dir/ssh-via-proxy"
+	fi
+
+	mkdir -p -- "$release_dir" || { [[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"; return 1; }
+	date_stamp=$(date +%Y%m%d)
+	base_name="UmbraOS-$os_series-$date_stamp"
+	while :; do
+		revision_suffix=""
+		(( revision == 1 )) || revision_suffix="v$revision"
+		collision=0
+		for system in "${systems[@]}"; do
+			candidate="$release_dir/$base_name$revision_suffix-$system.iso"
+			legacy_candidate="$os_dir/$base_name$revision_suffix-$system.iso"
+			if [[ -e "$candidate" || -L "$candidate" || -e "$candidate.sha256" || -e "$legacy_candidate" || -e "$legacy_candidate.sha256" ]]; then
+				collision=1
+			fi
+		done
+		(( collision )) || break
+		(( revision += 1 ))
+	done
+
+	for system in "${systems[@]}"; do
+		print "Building the UmbraOS ISO ($system)"
+		iso_result="$os_dir/result-beefcake-iso-$system"
+		nix --extra-experimental-features 'nix-command flakes' build "${nix_options[@]}" "$os_dir#packages.$system.iso" -o "$iso_result" || { [[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"; return 1; }
+		built_isos=( "$iso_result"/iso/*.iso(N) )
+		if (( ${#built_isos} != 1 )); then
+			print -u2 "expected one ISO under $iso_result/iso, found ${#built_isos}"
+			[[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"
+			return 1
+		fi
+		built_iso="${built_isos[1]}"
+		iso_name="$base_name$revision_suffix-$system.iso"
+		published="$release_dir/$iso_name"
+		published_isos[$system]="$published"
+		ln -s -- "../${iso_result:t}/iso/${built_iso:t}" "$published" || { [[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"; return 1; }
+		iso_hashes[$system]=$(nix hash file --type sha256 --sri "$published") || { [[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"; return 1; }
+		(cd -- "$release_dir" && sha256sum "$iso_name" > "$iso_name.sha256") || { [[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"; return 1; }
+		sourceforge_assets+=("$published" "$published.sha256")
+		print "ISO ($system): $published"
+		print "ISO ($system) SRI: ${iso_hashes[$system]}"
+	done
+
+	remote_dir="/home/frs/project/$sf_project"
+	[[ -z "$sf_folder" ]] || remote_dir="$remote_dir/$sf_folder"
+	print "Uploading ISO(s) and checksums to SourceForge: $sf_user@frs.sourceforge.net:$remote_dir/"
+	while (( upload_attempt <= upload_attempts )); do
+		RSYNC_RSH="$rsync_rsh" rsync \
+			--archive --copy-links --human-readable --info=progress2 --partial --append-verify \
+			"${sourceforge_assets[@]}" "$sf_user@frs.sourceforge.net:$remote_dir/"
+		rc=$?
+		(( rc == 0 )) && break
+		if (( upload_attempt == upload_attempts )); then
+			print -u2 "SourceForge upload failed after $upload_attempts attempt(s) (rsync rc=$rc)"
+			break
+		fi
+		print -u2 "SourceForge upload attempt $upload_attempt/$upload_attempts failed (rsync rc=$rc); retrying in ${retry_delay}s..."
+		sleep "$retry_delay"
+		(( upload_attempt++ ))
+		retry_delay=$(( retry_delay * 2 ))
+		(( retry_delay > 600 )) && retry_delay=600
+	done
+	[[ -z "$proxy_dir" ]] || rm -rf -- "$proxy_dir"
+	(( rc == 0 )) || return 1
+	print "SourceForge transfer complete."
+	for system in "${systems[@]}"; do
+		print "UmbraOS ISO: ${published_isos[$system]}"
+		print "UmbraOS SRI: ${iso_hashes[$system]}"
+	done
 }
 
 latest_semver() {
@@ -183,8 +328,6 @@ if app == "UmbraStudio":
     replace(root / "flake.nix", r'(^\s*version = ")[^"]+(";)', rf'\g<1>{version}\g<2>')
     replace(root / "crates/umbra-gui/Cargo.toml", r'(^version = ")[^"]+("$)', rf'\g<1>{version}\g<2>')
     cargo_lock(root / "Cargo.lock", "umbra-studio-native")
-    package_json(root / "desktop/package.json")
-    package_lock(root / "desktop/package-lock.json")
 elif app == "UmbraNote":
     replace(root / "flake.nix", r'(^\s*version = ")[^"]+(";)', rf'\g<1>{version}\g<2>')
     package_json(root / "package.json")
@@ -202,6 +345,10 @@ elif app == "UmbraGWD":
         rf'\g<1>{version}\g<2>', source, count=1, flags=re.MULTILINE)
     if count:
         flake.write_text(result)
+elif app == "UmbraSettings":
+    replace(root / "Cargo.toml", r'(^version = ")[^"]+("$)', rf'\g<1>{version}\g<2>')
+    cargo_lock(root / "Cargo.lock", "umbra-settings")
+    replace(root / "default.nix", r'(^\s*version = ")[^"]+(";)', rf'\g<1>{version}\g<2>')
 elif app == "Pibble":
     replace(root / "Cargo.toml", r'(^version = ")[^"]+("$)', rf'\g<1>{version}\g<2>')
     cargo_lock(root / "Cargo.lock", "pibble")
@@ -298,12 +445,38 @@ ship_app() {
 	message="$REPLY"
 	set_release_version "$app" "$repo" "$version" || return 1
 	if [[ "$app" == Pibble ]]; then
-		(cd "$repo" && ./packaging/build-all.sh nix-x86_64) || return 1
-		if [[ "$X86_ONLY" == 0 ]]; then (cd "$repo" && ./packaging/build-all.sh nix-aarch64) || return 1; fi
+		local -a pibble_targets=(nix-x86_64)
+		local -a pibble_pids pibble_labels
+		local pibble_target pibble_pid pibble_failed=0
+		[[ "$X86_ONLY" == 0 ]] && pibble_targets+=(nix-aarch64)
+		for pibble_target in "${pibble_targets[@]}"; do
+			(cd "$repo" && ./packaging/build-all.sh "$pibble_target") &
+			pibble_pids+=($!)
+			pibble_labels+=("$pibble_target")
+		done
 		if [[ "$ALL_DISTROS_PIBBLE" == 1 ]]; then
-			(cd "$repo" && ./packaging/build-all.sh debian-amd64 fedora-amd64 arch-amd64) || return 1
-			if [[ "$X86_ONLY" == 0 ]]; then (cd "$repo" && ./packaging/build-all.sh debian-arm64 fedora-arm64 arch-arm64) || return 1; fi
+			# Debian containers share the source tree's Cargo target directory.
+			local -a debian_targets=(debian-amd64)
+			[[ "$X86_ONLY" == 0 ]] && debian_targets+=(debian-arm64)
+			(cd "$repo" && ./packaging/build-all.sh "${debian_targets[@]}") &
+			pibble_pids+=($!)
+			pibble_labels+=("${(j:, :)debian_targets}")
+			# Fedora and Arch both create dist/pibble-$version.tar.gz, so
+			# keep their builds in one job while the other targets run.
+			local -a archive_targets=(fedora-amd64 arch-amd64)
+			[[ "$X86_ONLY" == 0 ]] && archive_targets+=(fedora-arm64 arch-arm64)
+			(cd "$repo" && ./packaging/build-all.sh "${archive_targets[@]}") &
+			pibble_pids+=($!)
+			pibble_labels+=("${(j:, :)archive_targets}")
 		fi
+		for (( pibble_target = 1; pibble_target <= ${#pibble_pids}; pibble_target++ )); do
+			pibble_pid=${pibble_pids[pibble_target]}
+			if ! wait "$pibble_pid"; then
+				print -u2 "Pibble build failed: ${pibble_labels[pibble_target]}"
+				pibble_failed=1
+			fi
+		done
+		(( pibble_failed == 0 )) || return 1
 	else
 		(cd "$repo" && nix build .#packages.x86_64-linux.default) || return 1
 		if [[ "$X86_ONLY" == 0 ]]; then (cd "$repo" && nix build .#packages.aarch64-linux.default) || return 1; fi
@@ -344,6 +517,7 @@ ship_app() {
 			UmbraStudio) base_name=umbra-studio ;;
 			UmbraNote) base_name=umbra-note ;;
 			UmbraGWD) base_name=umbra-gwd ;;
+			UmbraSettings) base_name=umbra-settings ;;
 		esac
 		local -a arches=(x86_64-linux)
 		[[ "$X86_ONLY" == 0 ]] && arches+=(aarch64-linux)
@@ -353,7 +527,11 @@ ship_app() {
 				# release bundle; the default's launcher references the
 				# producer's store and must never ship as-is.
 				(cd "$repo" && nix build ".#packages.$arch.release-bundle" --out-link "result-$arch") || return 1
-				cp -L "$repo/result-$arch" "$asset_dir/$base_name-$arch.tar.zst" || return 1
+				local staged_asset
+				staged_asset=$(mktemp "$asset_dir/.release-XXXXXXXX.tar.zst") || return 1
+				cp -L "$repo/result-$arch" "$staged_asset" || return 1
+				chmod u+w "$staged_asset" || return 1
+				mv -f "$staged_asset" "$asset_dir/$base_name-$arch.tar.zst" || return 1
 			else
 				(cd "$repo" && nix build ".#packages.$arch.default" --out-link "result-$arch") || return 1
 				tar --zstd -cf "$asset_dir/$base_name-$arch.tar.zst" -C "$repo/result-$arch" . || return 1
@@ -374,7 +552,7 @@ ship_app() {
 }
 
 released=0
-for spec in 'UmbraStudio:UmbraStudio::crates/umbra-gui/Cargo.toml' 'UmbraNote:UmbraNote:v:package.json' 'UmbraGWD:UmbraGWD:v:package.json' 'Pibble:../pibble:v:Cargo.toml'; do
+for spec in 'UmbraStudio:UmbraStudio::crates/umbra-gui/Cargo.toml' 'UmbraNote:UmbraNote:v:package.json' 'UmbraGWD:UmbraGWD:v:package.json' 'Pibble:../pibble:v:Cargo.toml' 'UmbraSettings:UmbraSettings:v:Cargo.toml'; do
 	local_app="${spec%%:*}"
 	rest="${spec#*:}"
 	local_dir="${rest%%:*}"
@@ -392,4 +570,7 @@ if [[ "$released" == 1 ]]; then
 	umbra || exit $?
 else
 	print 'No app changes; no versions or pins updated.'
+fi
+if [[ "$BUILD_ISO" == 1 ]]; then
+	build_and_upload_iso || exit $?
 fi

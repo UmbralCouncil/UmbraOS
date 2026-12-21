@@ -7,11 +7,19 @@ edition = "2021"
 eframe = { version = "0.32", default-features = false, features = ["accesskit", "default_fonts", "glow", "wayland", "x11"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-
-[profile.release]
-lto = "thin"
-strip = true
+umbra-backend-core = { path = "../crates/umbra-backend-core" }
 
 [[bin]]
 name = "umbra-installer-ui"
 path = "gui.rs"
+
+# Privileged backend: library (backend/lib.rs + domain modules) plus a
+# thin binary wrapper. Built by Cargo like everything else; the library
+# is unit-testable without root or disks.
+[lib]
+name = "umbra_installer_backend"
+path = "backend/lib.rs"
+
+[[bin]]
+name = "umbra-installer-backend"
+path = "backend/main.rs"
