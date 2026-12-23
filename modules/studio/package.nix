@@ -45,7 +45,7 @@ stdenv.mkDerivation (finalAttrs: {
   src = if releaseArchive != null then releaseArchive else (fetchurl {
     url = "https://github.com/UmbralCouncil/UmbraOS/releases/download/studio-v${finalAttrs.version}/umbra-studio-${stdenv.hostPlatform.system}.tar.zst";
     inherit (release) hash;
-  }).overrideAttrs (_: { unsafeDiscardReferences = true; });
+  }).overrideAttrs (_: { unsafeDiscardReferences.out = true; });
 
   sourceRoot = ".";
   nativeBuildInputs = [ autoPatchelfHook makeWrapper zstd ];
